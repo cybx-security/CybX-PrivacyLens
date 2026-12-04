@@ -229,6 +229,7 @@ const doc = new Document({
             ["Medicare ID (HIPAA)", [mono("1EG4-TE5-MK73")], "CMS character-class format; a Medicare label raises confidence."],
             ["Medical record no. (HIPAA)", [mono("MRN: 8675309")], "Requires an MRN/patient-ID label."],
             ["Diagnosis code (HIPAA)", [mono("E11.9")], "ICD-10 format plus a diagnosis label."],
+            ["Keyword", [mono("Project Falcon")], "Not a detector: any word or phrase you ask for by name (section 4.1, -keyword). Whole words, any capitalization, a phrase may wrap across lines, * inside a word stands for any letters. Found in files, email messages, and attachments alike; never masked."],
           ]),
         spacer(),
         p([
@@ -318,6 +319,8 @@ const doc = new Document({
           [
             [[mono("paths")], "Folders or files to scan. Each is crawled recursively to full depth."],
             [[mono("excludes")], "Patterns to skip. Matched against file and folder names (globs like *.bak) and path substrings, ignoring case (*.png also skips Photo.PNG); matching a folder prunes its whole subtree."],
+            [[mono("categories")], "PII types to look for (names as shown in reports); empty means all. [\"none\"] turns every detector off for a keyword-only search."],
+            [[mono("keywords")], "Words or phrases to find by name, in every file, email message, and attachment: [\"Project Falcon\", \"wire transfer\"]. Each hit is a Keyword finding with its file and line, or mailbox folder and subject."],
             [[mono("min_confidence")], "“low”, “medium”, or “high” — the reporting threshold."],
             [[mono("max_size_mb")], "Skip files larger than this (default 50)."],
             [[mono("show_full")], "true = unmasked values in every output. Default false."],
@@ -382,6 +385,10 @@ const doc = new Document({
           "",
           "# High-confidence only, skipping backups",
           "privacylens -min-confidence high -exclude *.bak D:\\data",
+          "",
+          "# Find a phrase — in files, or in Outlook mailboxes with -mail",
+          "privacylens -keyword \"Project Falcon\" D:\\shares\\legal",
+          "privacylens -mail -keyword \"wire transfer\" -categories none C:\\Users",
         ]),
         tbl([2700, 6660],
           ["Flag", "Purpose"],
@@ -393,6 +400,9 @@ const doc = new Document({
             [[mono("-syslog-format f")], "cef (default) or json."],
             [[mono("-min-confidence c")], "Reporting threshold: low, medium, high."],
             [[mono("-exclude pattern")], "Skip matching files/folders (repeatable)."],
+            [[mono("-categories types")], "Only look for these PII types, comma-separated; “none” turns detection off for a keyword-only search."],
+            [[mono("-keyword term")], "Also find this word or phrase (repeatable) in every file, email message, and attachment. Whole words, any capitalization; a phrase may wrap across lines; * inside a word stands for any letters (confiden*). Hits are Keyword findings and are never masked."],
+            [[mono("-mail")], "Mail scan: open only Outlook mailboxes (.pst/.ost, Outlook for Mac), message by message, attachments included."],
             [[mono("-max-size MB")], "Skip files larger than this (default 50)."],
             [[mono("-show-full")], "Unmasked values in all output. Use deliberately."],
             [[mono("-ocr")], "Read image files and scanned PDFs with OCR (section 4.6). Needs Tesseract; scanned PDFs also need poppler."],
@@ -438,7 +448,7 @@ const doc = new Document({
         ]),
 
         h2("4.3 The GUI"),
-        p([plain("Double-click the PrivacyLens launcher ("), mono("privacylens-gui.exe"), plain(" on Windows, "), mono("PrivacyLens.app"), plain(" on macOS) — or run "), mono("privacylens gui"), plain(" from a terminal — and your browser opens the interface: enter one path per line, set exclusions and the confidence threshold — and, when the OCR tools are installed, tick “OCR scanned documents & images” — and press Scan. Results appear as summary cards plus a table you can filter by text, category, or confidence, and every report format is available from download buttons. Every scan is also saved automatically (section 4.2) — the green banner under the results lists exactly where.")]),
+        p([plain("Double-click the PrivacyLens launcher ("), mono("privacylens-gui.exe"), plain(" on Windows, "), mono("PrivacyLens.app"), plain(" on macOS) — or run "), mono("privacylens gui"), plain(" from a terminal — and your browser opens the interface: enter one path per line, set exclusions and the confidence threshold — and, when the OCR tools are installed, tick “OCR scanned documents & images” — and press Scan. To look for a word or phrase as well, type it in “Keywords or phrases to find” (one per line); untick every PII type to search for the keywords only, in files or — with “Mail scan” ticked — in Outlook mailboxes. Results appear as summary cards plus a table you can filter by text, category, or confidence, and every report format is available from download buttons. Every scan is also saved automatically (section 4.2) — the green banner under the results lists exactly where.")]),
         p("The GUI is local-only by design: it binds to 127.0.0.1 and refuses anything else, every request requires a random per-session key embedded in the launch URL, and nothing ever leaves the machine. To stop it, click Quit PrivacyLens at the top right of the page (or press Ctrl+C in the terminal it was started from). The double-click launcher also stops by itself about 15 minutes after its last browser tab is closed — never during a scan — so nothing is left running. Reloading the page is fine."),
 
         h2("4.4 Reading each output"),

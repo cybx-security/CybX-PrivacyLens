@@ -92,6 +92,7 @@ func runGUI(args []string) int {
 func run() int {
 	var excludes multiFlag
 	var excludeEmails multiFlag
+	var keywords multiFlag
 	configPath := flag.String("config", "", "load scan settings from a JSON manifest `file` (or set PRIVACYLENS_CONFIG); explicit flags override it")
 	jsonOut := flag.String("json", "", "write JSON report to `file`")
 	csvOut := flag.String("csv", "", "write CSV report to `file`")
@@ -107,7 +108,7 @@ func run() int {
 	mailOnly := flag.Bool("mail", false, "targeted mail scan: only Outlook mailbox data is opened, message by message — .pst/.ost stores and Outlook for Mac's message store; Outlook's own data folders (AppData on Windows, ~/Library/Group Containers on macOS, which needs Full Disk Access) are searched even if not among the paths (max-size defaults to 50 GB in this mode)")
 	workers := flag.Int("workers", runtime.NumCPU(), "concurrent scan workers")
 	memoryMB := flag.Int64("memory-budget", 256, "approximate aggregate `MB` allowed for files being extracted concurrently")
-	categories := flag.String("categories", "", "only look for these PII `types`, comma-separated (default: all). Types: "+strings.Join(detect.Categories(), ", "))
+	categories := flag.String("categories", "", "only look for these PII `types`, comma-separated (default: all; \"none\" with -keyword searches for keywords only). Types: "+strings.Join(detect.Categories(), ", "))
 	minConf := flag.String("min-confidence", "low", "minimum confidence to report: low, medium, or high")
 	noSave := flag.Bool("no-save", false, "do not auto-save reports to the PrivacyLens data folder (auto-save is on unless -json/-csv/-html is given)")
 	noFindingsLog := flag.Bool("no-findings-log", false, "do not stream findings to the Insights log (every scan appends to "+paths.SystemFindingsLog()+" when it exists, else the per-user log)")
@@ -116,6 +117,7 @@ func run() int {
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Var(&excludes, "exclude", "exclude files/dirs matching `pattern` (glob on name or substring of path; repeatable)")
 	flag.Var(&excludeEmails, "exclude-email", "ignore this `email` in Email Address findings — exact (info@x.com) or whole domain (@x.com); repeatable, commas OK")
+	flag.Var(&keywords, "keyword", "also find this `word or phrase` (repeatable) in every file, mail message, and attachment: case-insensitive, whole words, a phrase may wrap across lines, * inside a word matches any letters (confiden*)")
 
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, `%s v%s — find PII on disk before someone else does.
@@ -139,8 +141,8 @@ Flags:
 		flag.PrintDefaults()
 		fmt.Fprintf(os.Stderr, `
 Exit codes:
-  0  scan completed, no PII found
-  1  scan completed, PII found
+  0  scan completed, nothing found
+  1  scan completed, PII or keywords found
   2  usage or runtime error
 
 Examples:
@@ -148,6 +150,8 @@ Examples:
   privacylens -html report.html -json report.json /shared/finance
   privacylens -min-confidence high -exclude node_modules -exclude '*.bak' .
   privacylens -categories "SSN,Credit Card,Email Address" ~/Documents
+  privacylens -keyword "Project Falcon" -keyword merger /shared/legal
+  privacylens -mail -keyword "wire transfer" -categories none C:\Users   (search mailboxes for a phrase only)
   privacylens -mail C:\Users            (scan Outlook .pst/.ost mailboxes only)
   privacylens -syslog-addr udp://insights.example.com:514 /data
   privacylens -syslog-out /var/log/privacylens/findings.json -syslog-format json /data
@@ -227,6 +231,7 @@ Examples:
 		}
 		excludes = append(excludes, cfg.Excludes...)
 		excludeEmails = append(excludeEmails, cfg.ExcludeEmails...)
+		keywords = append(keywords, cfg.Keywords...)
 		if len(roots) == 0 {
 			roots = cfg.Paths
 		}
@@ -274,6 +279,18 @@ Examples:
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			return exitError
 		}
+	}
+	// Keywords are validated now, not deep in the scan, and a scan with no
+	// detectors and no keywords would look for nothing at all.
+	kw, err := detect.CompileKeywords(keywords)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return exitError
+	}
+	keywords = kw.Terms()
+	if detect.IsNoCategories(catList) && kw == nil {
+		fmt.Fprintln(os.Stderr, "error: -categories none turns off every PII detector; give at least one -keyword to search for")
+		return exitError
 	}
 
 	// Mail stores are multi-gigabyte files; the regular 50 MB default would
@@ -375,6 +392,7 @@ Examples:
 		MemoryBudgetBytes: *memoryMB * 1024 * 1024,
 		MinConfidence:     conf,
 		Categories:        catList,
+		Keywords:          keywords,
 		IncludeCloud:      *includeCloud,
 		ScanAll:           *scanAll,
 		MailOnly:          *mailOnly,
@@ -422,6 +440,7 @@ Examples:
 			MinConfidence: conf.String(),
 			MaxSizeMB:     *maxSizeMB,
 			Categories:    catList,
+			Keywords:      keywords,
 			OCR:           *ocr,
 			IncludeCloud:  *includeCloud,
 			ScanAll:       *scanAll,

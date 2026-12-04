@@ -230,3 +230,37 @@ func TestQuitStopsServer(t *testing.T) {
 	}
 	s.handleQuit(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/quit", nil)) // second quit must not panic
 }
+
+// Keyword search through the page: hits come back as Keyword findings,
+// "none" + keywords is a keyword-only scan, and "none" alone is refused.
+func TestScanKeywords(t *testing.T) {
+	s := &server{opts: Options{Tool: "PrivacyLens", Version: "test"}, sysLog: filepath.Join(t.TempDir(), "missing", "findings.json")}
+	t.Setenv("PRIVACYLENS_DATA_DIR", t.TempDir())
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "memo.txt"), []byte("Project Falcon owner SSN: 219-09-9999\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	post := func(body map[string]any) *httptest.ResponseRecorder {
+		b, _ := json.Marshal(body)
+		rr := httptest.NewRecorder()
+		s.handleScan(rr, httptest.NewRequest(http.MethodPost, "/api/scan", strings.NewReader(string(b))))
+		return rr
+	}
+	rr := post(map[string]any{"paths": []string{root}, "keywords": []string{"project falcon"}, "categories": []string{"none"}})
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rr.Code, rr.Body)
+	}
+	var resp scanResponse
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Findings) != 1 || resp.Findings[0].Category != "Keyword" {
+		t.Errorf("keyword-only scan should return one Keyword finding, got %+v", resp.Findings)
+	}
+	if rr := post(map[string]any{"paths": []string{root}, "categories": []string{"none"}}); rr.Code != http.StatusBadRequest {
+		t.Errorf("none without keywords should be refused, got %d", rr.Code)
+	}
+	if rr := post(map[string]any{"paths": []string{root}, "keywords": []string{"*"}}); rr.Code != http.StatusBadRequest {
+		t.Errorf("unusable keyword should be refused, got %d", rr.Code)
+	}
+}

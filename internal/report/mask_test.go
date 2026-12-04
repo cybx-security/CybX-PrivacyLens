@@ -190,3 +190,19 @@ func TestMaskFrom(t *testing.T) {
 		t.Errorf("masked finding From = %q", f.From)
 	}
 }
+
+// Keyword hits are what the user asked for by name, so the match stays
+// readable; PII found on the same line is still masked in the context.
+func TestMaskFindingsKeepsKeywordMatch(t *testing.T) {
+	fs := []scanner.Finding{
+		{Path: `C:\m.txt`, Category: detect.CategoryKeyword, Match: "Project Falcon", Context: "Project Falcon owner ssn 219-09-9999"},
+		{Path: `C:\m.txt`, Category: "SSN", Match: "219-09-9999", Context: "Project Falcon owner ssn 219-09-9999"},
+	}
+	masked := MaskFindings(fs)
+	if masked[0].Match != "Project Falcon" || masked[0].Context != "Project Falcon owner ssn ***-**-9999" {
+		t.Errorf("keyword finding masked wrong: %+v", masked[0])
+	}
+	if masked[1].Match != "***-**-9999" || !strings.Contains(masked[1].Context, "Project Falcon") {
+		t.Errorf("SSN finding wrong: %+v", masked[1])
+	}
+}

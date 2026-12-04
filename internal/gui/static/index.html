@@ -177,6 +177,8 @@
       <a href="#" id="catsNone">select none</a>
     </div>
     <div class="cats" id="cats"></div>
+    <label for="keywords" style="margin-top:16px">Keywords or phrases to find (optional, one per line)</label>
+    <textarea id="keywords" rows="2" placeholder="Project Falcon&#10;wire transfer&#10;confiden*" title="Found in every file, mail message, and attachment the scan reads, on top of the PII types ticked above (untick them all to search for keywords only). Whole words, any capitalization; a phrase may wrap across lines; * inside a word stands for any letters (confiden* finds confidential and confidence)."></textarea>
     <div class="actions">
 	      <button id="scanBtn">Scan</button>
 	      <button id="cancelBtn" class="ghost hidden" type="button">Cancel scan</button>
@@ -380,6 +382,7 @@
       paths: byId('paths').value,
       excludes: byId('excludes').value,
       exclude_emails: byId('excludeEmails').value,
+      keywords: byId('keywords').value,
       min_confidence: byId('minconf').value,
       max_size_mb: parseInt(byId('maxsize').value, 10) || 50,
       show_full: byId('showfull').checked,
@@ -396,6 +399,7 @@
     if (typeof st.paths === 'string' && st.paths.trim()) { byId('paths').value = st.paths; }
     if (typeof st.excludes === 'string') { byId('excludes').value = st.excludes; }
     if (typeof st.exclude_emails === 'string') { byId('excludeEmails').value = st.exclude_emails; }
+    if (typeof st.keywords === 'string') { byId('keywords').value = st.keywords; }
     if (st.min_confidence) { byId('minconf').value = st.min_confidence; }
     if (st.max_size_mb > 0) { byId('maxsize').value = st.max_size_mb; }
     ['show_full:showfull', 'ocr:ocr', 'include_cloud:includecloud', 'scan_all:scanall', 'mail:mail', 'wazuh_log:wazuhlog']
@@ -649,7 +653,9 @@
     if (!p) { chips.push('<span class="chip">settings not recorded</span>'); return chips.join(''); }
     if (p.source) { chips.push('<span class="chip">' + (p.source === 'cli' ? 'command line' : 'window') + '</span>'); }
     if (p.min_confidence && p.min_confidence !== 'low') { chips.push('<span class="chip">' + esc(p.min_confidence) + '+ only</span>'); }
-    if (p.categories && p.categories.length) { chips.push('<span class="chip">' + p.categories.length + ' of ' + CATEGORIES.length + ' PII types</span>'); }
+    if (p.categories && p.categories.length === 1 && p.categories[0] === 'none') { chips.push('<span class="chip">keywords only</span>'); }
+    else if (p.categories && p.categories.length) { chips.push('<span class="chip">' + p.categories.length + ' of ' + CATEGORIES.length + ' PII types</span>'); }
+    if (p.keywords && p.keywords.length) { chips.push('<span class="chip">' + p.keywords.length + ' keyword' + (p.keywords.length === 1 ? '' : 's') + '</span>'); }
     if (p.excludes && p.excludes.length) { chips.push('<span class="chip">' + p.excludes.length + ' exclusion' + (p.excludes.length === 1 ? '' : 's') + '</span>'); }
     if (p.exclude_emails && p.exclude_emails.length) { chips.push('<span class="chip">' + p.exclude_emails.length + ' ignored email' + (p.exclude_emails.length === 1 ? '' : 's') + '</span>'); }
     if (p.ocr) { chips.push('<span class="chip">OCR</span>'); }
@@ -716,15 +722,19 @@
     var excludes = splitPatterns(document.getElementById('excludes').value);
     var excludeEmails = document.getElementById('excludeEmails').value
       .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var keywords = document.getElementById('keywords').value
+      .split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
     var selCats = [].map.call(catsBox.querySelectorAll('input:checked'), function (el) { return el.dataset.cat; });
-    if (!selCats.length) { setStatus('Select at least one PII type to look for.', true); return; }
+    if (!selCats.length && !keywords.length) { setStatus('Select at least one PII type to look for, or enter a keyword.', true); return; }
     var body = {
       paths: paths,
       excludes: excludes,
       exclude_emails: excludeEmails,
+      keywords: keywords,
       // All types checked = no restriction, so a future detector added
-      // server-side is never silently excluded by an old default.
-      categories: selCats.length === CATEGORIES.length ? [] : selCats,
+      // server-side is never silently excluded by an old default. None
+      // checked (with keywords) = search for the keywords only.
+      categories: selCats.length === CATEGORIES.length ? [] : (selCats.length ? selCats : ['none']),
       min_confidence: document.getElementById('minconf').value,
       max_size_mb: parseInt(document.getElementById('maxsize').value, 10) || 50,
       show_full: document.getElementById('showfull').checked,
@@ -842,7 +852,7 @@
     if (!lastFindings.length) {
 	      var gaps = (s.files_need_ocr || 0) + (s.files_cloud_skipped || 0) +
 	        (s.files_mail_skipped || 0) + (s.files_unreadable_docs || 0) + (s.files_errored || 0);
-	      docs.innerHTML = '<div class="empty">No PII matches found in searched content.' +
+	      docs.innerHTML = '<div class="empty">No PII or keyword matches found in searched content.' +
 	        (gaps ? ' Review the coverage gaps below before treating this scan as clean.' : '') + '</div>';
     } else {
       // One entry per document listing everything found in it, instead of

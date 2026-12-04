@@ -85,6 +85,17 @@ func TestLoadConfigMissingFile(t *testing.T) {
 	}
 }
 
+func TestLoadConfigKeywords(t *testing.T) {
+	path := writeConfig(t, `{"paths": ["/data"], "categories": ["none"], "keywords": ["Project Falcon", "merger"]}`)
+	cfg, err := loadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Keywords) != 2 || cfg.Keywords[0] != "Project Falcon" || cfg.Keywords[1] != "merger" {
+		t.Errorf("keywords wrong: %v", cfg.Keywords)
+	}
+}
+
 func TestLoadConfigCategories(t *testing.T) {
 	path := writeConfig(t, `{"paths": ["/data"], "categories": ["SSN", "email-address"]}`)
 	cfg, err := loadConfig(path)

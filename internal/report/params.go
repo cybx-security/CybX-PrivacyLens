@@ -3,6 +3,8 @@ package report
 import (
 	"fmt"
 	"strings"
+
+	"github.com/rdataback/privacylens/internal/detect"
 )
 
 // Params records the settings a scan was run with, so a report answers
@@ -17,8 +19,11 @@ type Params struct {
 	ExcludeEmails []string `json:"exclude_emails,omitempty"`
 	MinConfidence string   `json:"min_confidence"`
 	MaxSizeMB     int64    `json:"max_size_mb"`
-	// Categories restricts the scan to these PII types; empty means all.
-	Categories   []string `json:"categories,omitempty"`
+	// Categories restricts the scan to these PII types; empty means all,
+	// and the single entry "none" means no PII detection (keywords only).
+	Categories []string `json:"categories,omitempty"`
+	// Keywords are the words and phrases the scan searched for by name.
+	Keywords     []string `json:"keywords,omitempty"`
 	OCR          bool     `json:"ocr"`
 	IncludeCloud bool     `json:"include_cloud"`
 	ScanAll      bool     `json:"scan_all"`
@@ -71,8 +76,13 @@ func (p *Params) Lines() []ParamLine {
 			lines[len(lines)-1].Value = p.Source
 		}
 	}
+	piiTypes := list(p.Categories, "All types")
+	if detect.IsNoCategories(p.Categories) {
+		piiTypes = "None — keyword search only"
+	}
 	lines = append(lines,
-		ParamLine{"PII types", list(p.Categories, "All types")},
+		ParamLine{"PII types", piiTypes},
+		ParamLine{"Keywords", list(p.Keywords, "None")},
 		ParamLine{"Minimum confidence", conf},
 		ParamLine{"Excluded patterns", list(p.Excludes, "None")},
 		ParamLine{"Ignored emails", list(p.ExcludeEmails, "None")},

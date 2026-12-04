@@ -279,8 +279,10 @@ type scanRequest struct {
 	MaxSizeMB     int64    `json:"max_size_mb"`
 	ShowFull      bool     `json:"show_full"`
 	// Categories restricts the scan to these PII types (detector display
-	// names); empty means all.
-	Categories   []string `json:"categories"`
+	// names); empty means all, ["none"] means keyword search only.
+	Categories []string `json:"categories"`
+	// Keywords are words or phrases to find by name (see detect.Keywords).
+	Keywords     []string `json:"keywords"`
 	OCR          bool     `json:"ocr"`
 	IncludeCloud bool     `json:"include_cloud"`
 	ScanAll      bool     `json:"scan_all"`
@@ -309,8 +311,8 @@ func (s *server) handleScan(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "at least one path is required", http.StatusBadRequest)
 		return
 	}
-	if len(req.Paths) > 256 || len(req.Excludes) > 1024 || len(req.ExcludeEmails) > 1024 {
-		http.Error(w, "too many paths or exclusions", http.StatusBadRequest)
+	if len(req.Paths) > 256 || len(req.Excludes) > 1024 || len(req.ExcludeEmails) > 1024 || len(req.Keywords) > 1024 {
+		http.Error(w, "too many paths, exclusions, or keywords", http.StatusBadRequest)
 		return
 	}
 	conf, ok := detect.ParseConfidence(req.MinConfidence)
@@ -324,6 +326,16 @@ func (s *server) handleScan(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		req.Categories = cats
+	}
+	kw, err := detect.CompileKeywords(req.Keywords)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	req.Keywords = kw.Terms()
+	if detect.IsNoCategories(req.Categories) && kw == nil {
+		http.Error(w, "select at least one PII type, or enter a keyword to search for", http.StatusBadRequest)
+		return
 	}
 	if req.MaxSizeMB <= 0 {
 		req.MaxSizeMB = 50
@@ -392,6 +404,7 @@ func (s *server) handleScan(w http.ResponseWriter, r *http.Request) {
 		Workers:       runtime.NumCPU(),
 		MinConfidence: conf,
 		Categories:    req.Categories,
+		Keywords:      req.Keywords,
 		IncludeCloud:  req.IncludeCloud,
 		ScanAll:       req.ScanAll,
 		MailOnly:      req.Mail,
@@ -434,6 +447,7 @@ func (s *server) handleScan(w http.ResponseWriter, r *http.Request) {
 			MinConfidence: conf.String(),
 			MaxSizeMB:     req.MaxSizeMB,
 			Categories:    req.Categories,
+			Keywords:      req.Keywords,
 			OCR:           req.OCR,
 			IncludeCloud:  req.IncludeCloud,
 			ScanAll:       req.ScanAll,

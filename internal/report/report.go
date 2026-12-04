@@ -47,11 +47,13 @@ func (r *Report) ForOutput() *Report {
 const redacted = "********"
 
 // plainCategory reports whether a finding's match is an indicator rather
-// than a secret — document markings like "CUI" or "TLP:RED", or scope
-// indicators like "ITAR" — and so stays unmasked: masking "TLP:RED" into
-// "**P:RED" would only hide what the finding is.
+// than a secret — document markings like "CUI" or "TLP:RED", scope
+// indicators like "ITAR", or a keyword the user asked for by name — and so
+// stays unmasked: masking "TLP:RED" into "**P:RED" would only hide what
+// the finding is, and a keyword hit masked to "****** *lcon" would hide
+// which keyword hit.
 func plainCategory(c string) bool {
-	return c == detect.CategoryCMMC || c == detect.CategoryCMMCScope
+	return c == detect.CategoryCMMC || c == detect.CategoryCMMCScope || c == detect.CategoryKeyword
 }
 
 // MaskFinding returns a copy of the finding with its match masked wherever

@@ -21,7 +21,11 @@ type fileConfig struct {
 	// Categories restricts the scan to these PII types (names as shown in
 	// reports; case and punctuation are forgiven, so "ssn" and
 	// "email-address" work too). Absent or empty means all types.
-	Categories     []string `json:"categories"`
+	Categories []string `json:"categories"`
+	// Keywords are words or phrases to find by name in every file, mail
+	// message, and attachment, on top of the PII types (or instead of
+	// them, with "categories": ["none"]). Merged with -keyword flags.
+	Keywords       []string `json:"keywords"`
 	MinConfidence  string   `json:"min_confidence"`
 	MaxSizeMB      *int64   `json:"max_size_mb"`
 	Workers        *int     `json:"workers"`

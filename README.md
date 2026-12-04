@@ -52,6 +52,10 @@ privacylens -html report.html -json report.json -csv report.csv /shared/finance
 # Only high-confidence findings, skipping backup dirs
 privacylens -min-confidence high -exclude node_modules -exclude '*.bak' /data
 
+# Also find a phrase or keyword — in files, or in Outlook mailboxes with -mail
+privacylens -keyword "Project Falcon" -keyword merger /shared/legal
+privacylens -mail -keyword "wire transfer" -categories none ~
+
 # Ship findings to a SIEM (see "Insights / SIEM integration" below)
 privacylens -syslog-addr udp://insights.example.com:514 /data
 
@@ -98,7 +102,47 @@ category names shown in reports, forgiving about case and punctuation
 unknown name aborts the run rather than silently scanning for nothing. Keep
 in mind a restricted scan reports nothing for the deselected types — a
 dashboard reading "0 SSN findings" can't tell "clean" from "not looked for",
-so keep fleet manifests unrestricted unless that's understood.
+so keep fleet manifests unrestricted unless that's understood. The special
+name `none` turns every detector off, for a keyword-only search (below).
+
+### Keyword and phrase search
+
+`keywords` (or the `-keyword` flag, one term per flag) finds words or
+phrases by name on top of the PII detectors — a project codename, a
+customer's name, a specific account number, "wire transfer". It works
+everywhere the scanner reads text: every file of a normal scan, and every
+message body and attachment of a mail scan (`-mail`), so
+`privacylens -mail -keyword "Project Falcon" ~` lists every email and
+attachment that mentions it, with folder, subject, sender, and date.
+
+```sh
+privacylens -keyword "Project Falcon" -keyword merger /shared/legal
+privacylens -mail -keyword "wire transfer" -categories none ~    # keywords only, no PII detection
+```
+
+Each hit is a finding in the **Keyword** category at high confidence,
+located like any other (file and line, or mailbox folder, subject, and
+message), and goes to every output and to the Insights log like PII. The
+matched text is never masked — it is what was asked for — while PII found
+on the same line is still masked as usual. Matching rules:
+
+- Case does not matter: `acme` finds `ACME` and `Acme`.
+- Whole words only: `acme` does not match `acmed`. A term that starts or
+  ends with punctuation (`#falcon`, `@acme`) needs no word boundary on that
+  side.
+- A phrase matches across any whitespace, including a line break, so a
+  phrase wrapped over two lines of an email still hits.
+- `*` inside a word stands for any run of letters or digits: `confiden*`
+  finds *confidential* and *confidence*.
+
+Combine with `-categories none` (manifest: `"categories": ["none"]`) to
+search for keywords only, with no PII detection at all — useful for a quick
+"where is this mentioned?" sweep of a mailbox. Bear in mind that masking
+only hides values a detector found: in a keyword-only scan the context line
+of a hit shows whatever else is on that line as-is, so treat such reports as
+you would an unmasked one. In the GUI, type the terms one per line in
+**Keywords or phrases to find**; untick every PII type for a keyword-only
+scan.
 
 Large scans are bounded by an aggregate extraction budget instead of loading
 one maximum-sized document per CPU core. The default is 256 MB; tune it with
@@ -237,6 +281,7 @@ Nothing ever leaves the machine.
 | Diagnosis code (HIPAA) | ICD-10 format + diagnosis label required |
 | Document marking (CMMC) | CUI / FCI acronyms (uppercase only; a `CUI//…` banner or nearby CMMC language boosts confidence), "Controlled Unclassified Information" / "Federal Contract Information" spelled out, and TLP markings (`TLP:RED`/`AMBER[+STRICT]`/`GREEN` — `TLP:CLEAR` is shareable and ignored). Marking matches stay unmasked in reports: the marking is the finding, not a secret |
 | Scope indicator (CMMC) | Content suggesting a document falls under CMMC even without a marking: ITAR / EAR99 (uppercase; export-control language nearby boosts), spelled-out export-control regimes, DFARS `252.204-70xx` clauses, NIST SP 800-171 references, DoD distribution statements B–F, DoD contract numbers (PIID shape; contract-style label required). Unmasked in reports, like markings |
+| Keyword | Not a detector: words and phrases the user asked for with `-keyword` / `keywords` (see [Keyword and phrase search](#keyword-and-phrase-search)). Whole-word, case-insensitive, always high confidence, unmasked |
 
 Every finding carries a **confidence** level:
 
@@ -561,8 +606,8 @@ dashboards/reporters: [deploy/insights/EVENT-SCHEMA.md](deploy/insights/EVENT-SC
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Scan completed, no PII found |
-| 1 | Scan completed, PII found |
+| 0 | Scan completed, nothing found |
+| 1 | Scan completed, PII or keywords found |
 | 2 | Usage or runtime error |
 
 This makes it easy to script: a cron job can alert whenever the exit code is 1.

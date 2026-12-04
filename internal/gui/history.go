@@ -210,6 +210,8 @@ type guiSettings struct {
 	Paths         string `json:"paths"`
 	Excludes      string `json:"excludes"`
 	ExcludeEmails string `json:"exclude_emails"`
+	// Keywords is the keyword box verbatim, one term per line.
+	Keywords      string `json:"keywords"`
 	MinConfidence string `json:"min_confidence"`
 	MaxSizeMB     int64  `json:"max_size_mb"`
 	ShowFull      bool   `json:"show_full"`

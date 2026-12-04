@@ -121,6 +121,7 @@ content exists on the host that this scan did not search.
 | Diagnosis Code (HIPAA) | `diagnosis-code-hipaa` |
 | Document Marking (CMMC) | `document-marking-cmmc` |
 | Scope Indicator (CMMC) | `scope-indicator-cmmc` |
+| Keyword | `keyword` |
 
 The two CMMC categories (0.9.2+) flag regulated-document indicators.
 Document Marking: CUI / FCI acronyms and banner markings (`CUI//SP-…`), the
@@ -133,6 +134,14 @@ DoD contract numbers (PIID shape, requires a contract-style label nearby).
 Unlike every other category, the `match` value stays unmasked even when
 `masked: true` — the marking is an indicator, not a secret (other findings'
 values appearing in the same `context` line are still masked as usual).
+
+Keyword (0.9.20+) is not a detector but a search the operator asked for by
+name (`-keyword "Project Falcon"` / manifest `keywords`): every whole-word,
+case-insensitive hit in a file, mail message, or attachment is one event,
+always `confidence: high`, with `match` holding the text as found (never
+masked, like the CMMC categories) and `context` the surrounding line. Which
+term hit is in `match`; the scan's full keyword list is in the report's
+`params.keywords`, not in the event.
 
 Slug rule (for future categories): lowercase, every run of non-alphanumerics
 becomes one `-`, trailing `-` trimmed.
@@ -155,6 +164,8 @@ becomes one `-`, trailing `-` trimmed.
 | 100961 | 10 | 100954 match with `ocr: true` | hipaa_164.312.b |
 | 100962 | 10 | `category_id`: document-marking-cmmc, scope-indicator-cmmc | cmmc, nist_800_171 |
 | 100963 | 8 | 100962 match with `ocr: true` | cmmc, nist_800_171 |
+| 100964 | 10 | 100951 match with `category_id: keyword` — names the term in the alert | |
+| 100965 | 10 | 100970 match with `category_id: keyword` — keyword in an email, with subject/sender | |
 
 A single finding can trigger both a confidence rule and a category
 escalation; Insights emits the highest-priority match. In an Insights alert, all

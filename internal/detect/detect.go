@@ -75,6 +75,10 @@ type detector struct {
 // forgiving: case-insensitive, with punctuation treated as spaces, so
 // "ssn", "email-address", and "Medicare ID (HIPAA)" all resolve. Duplicates
 // collapse; order follows the input.
+//
+// The special name "none" (CategoryNone) selects no detector at all, for a
+// scan that only looks for keywords; it cannot be combined with real
+// category names, since "SSN and none" has no sensible reading.
 func NormalizeCategories(names []string) ([]string, error) {
 	canon := map[string]string{}
 	for _, c := range Categories() {
@@ -82,17 +86,34 @@ func NormalizeCategories(names []string) ([]string, error) {
 	}
 	var out []string
 	seen := map[string]bool{}
+	none := false
 	for _, n := range names {
+		if foldCategory(n) == CategoryNone {
+			none = true
+			continue
+		}
 		c, ok := canon[foldCategory(n)]
 		if !ok {
-			return nil, fmt.Errorf("unknown PII category %q (valid: %s)", n, strings.Join(Categories(), ", "))
+			return nil, fmt.Errorf("unknown PII category %q (valid: %s, or none)", n, strings.Join(Categories(), ", "))
 		}
 		if !seen[c] {
 			seen[c] = true
 			out = append(out, c)
 		}
 	}
+	if none {
+		if len(out) > 0 {
+			return nil, fmt.Errorf(`PII category "none" cannot be combined with other categories`)
+		}
+		return []string{CategoryNone}, nil
+	}
 	return out, nil
+}
+
+// IsNoCategories reports whether a normalized category list is the
+// "none" selection: no PII detector runs, only keyword search.
+func IsNoCategories(names []string) bool {
+	return len(names) == 1 && names[0] == CategoryNone
 }
 
 // foldCategory lowercases and collapses every run of non-alphanumerics to a
@@ -168,16 +189,24 @@ func ScanOnly(text string, include map[string]bool) []Match {
 			})
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Start != out[j].Start {
-			return out[i].Start < out[j].Start
-		}
-		if out[i].End != out[j].End {
-			return out[i].End > out[j].End
-		}
-		return out[i].Confidence > out[j].Confidence
-	})
+	SortMatches(out)
 	return dedupe(out)
+}
+
+// SortMatches orders matches by position: earliest start first, then the
+// longest span, then the most confident. Callers that merge match lists
+// from several sources (detectors plus keywords) must re-sort, because
+// the scanner's line numbering walks matches in ascending order.
+func SortMatches(ms []Match) {
+	sort.Slice(ms, func(i, j int) bool {
+		if ms[i].Start != ms[j].Start {
+			return ms[i].Start < ms[j].Start
+		}
+		if ms[i].End != ms[j].End {
+			return ms[i].End > ms[j].End
+		}
+		return ms[i].Confidence > ms[j].Confidence
+	})
 }
 
 // spans returns the detector's candidate matches as submatch index slices.

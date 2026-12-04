@@ -753,3 +753,90 @@ func TestMailAttachmentsScanned(t *testing.T) {
 		t.Errorf("attachment temp dirs left behind: %v", left)
 	}
 }
+
+// TestScanKeywords: keywords and phrases are found in regular files (as
+// Keyword findings at high confidence, located like PII), alongside the
+// detectors or — with the "none" category — instead of them.
+func TestScanKeywords(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "memo.txt"), "Agenda\nProject\nFalcon kickoff, ssn 219-09-9999\nfalconry club\n")
+
+	findings, _, err := Scan([]string{root}, Options{
+		MaxSizeBytes: 1 << 20, Workers: 1, Keywords: []string{"project falcon", " "},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kw, ssn int
+	for _, f := range findings {
+		switch f.Category {
+		case detect.CategoryKeyword:
+			kw++
+			if f.Line != 2 || f.Match != "Project Falcon" || f.Confidence != "high" || !strings.Contains(f.Context, "Project Falcon kickoff") {
+				t.Errorf("keyword finding wrong: %+v", f)
+			}
+		case "SSN":
+			ssn++
+			if f.Line != 3 {
+				t.Errorf("SSN line wrong after keyword merge: %+v", f)
+			}
+		}
+	}
+	if kw != 1 || ssn != 1 {
+		t.Errorf("want 1 keyword + 1 SSN finding, got %d + %d: %+v", kw, ssn, findings)
+	}
+
+	only, _, err := Scan([]string{root}, Options{
+		MaxSizeBytes: 1 << 20, Workers: 1, Keywords: []string{"falcon"}, Categories: []string{detect.CategoryNone},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(only) != 1 || only[0].Category != detect.CategoryKeyword || only[0].Match != "Falcon" {
+		t.Errorf("keyword-only scan should yield exactly the keyword hit: %+v", only)
+	}
+
+	if _, _, err := Scan([]string{root}, Options{MaxSizeBytes: 1 << 20, Workers: 1, Keywords: []string{"*"}}); err == nil {
+		t.Error("an unusable keyword must fail the scan, not silently find nothing")
+	}
+}
+
+// TestMailKeywords: a mail scan searches message text and attachments for
+// keywords too, tagging hits with the message's folder and subject.
+func TestMailKeywords(t *testing.T) {
+	noOutlookLocations(t)
+	root := t.TempDir()
+	store := filepath.Join(root, "archive.pst")
+	writeFile(t, store, "not a real store")
+	att := filepath.Join(t.TempDir(), "terms.txt")
+	writeFile(t, att, "line one\nsee Project Falcon terms\n")
+	stub := func(path string, fn func(extract.MailItem)) error {
+		fn(extract.MailItem{Folder: "Inbox", Subject: "Falcon update", Index: 4, From: "a@b.com",
+			Text:        "Subject: Falcon update\n\nthe PROJECT FALCON schedule slipped",
+			Attachments: []extract.MailAttachment{{Name: "terms.txt", Path: att}}})
+		return nil
+	}
+	findings, stats, err := Scan([]string{root}, Options{
+		MaxSizeBytes: 1 << 20, Workers: 1, MailOnly: true, mailWalk: stub,
+		Keywords: []string{"Project Falcon"}, Categories: []string{detect.CategoryNone},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.AttachmentsScanned != 1 {
+		t.Errorf("attachment not counted: %+v", stats)
+	}
+	if len(findings) != 2 {
+		t.Fatalf("want body + attachment keyword hits, got %+v", findings)
+	}
+	body, attF := findings[0], findings[1]
+	if body.Attachment != "" {
+		body, attF = attF, body
+	}
+	if body.Category != detect.CategoryKeyword || body.Folder != "Inbox" || body.Subject != "Falcon update" || body.Line != 4 || body.Match != "PROJECT FALCON" {
+		t.Errorf("body keyword finding wrong: %+v", body)
+	}
+	if attF.Attachment != "terms.txt" || attF.Line != 2 || attF.FileName != "terms.txt" || attF.Match != "Project Falcon" {
+		t.Errorf("attachment keyword finding wrong: %+v", attF)
+	}
+}

@@ -68,8 +68,19 @@ type Options struct {
 	// subdomain needs its own entry.
 	ExcludeEmails []string
 
+	// Keywords are words or phrases to find on top of (or instead of —
+	// see detect.CategoryNone) the PII detectors, in every file a scan
+	// reads and in every mail message and attachment of a mail scan. Each
+	// hit is a finding in the detect.CategoryKeyword category at high
+	// confidence, located like any other. Matching is case-insensitive
+	// and whole-word; see detect.Keywords for the rules.
+	Keywords []string
+
 	// categorySet is Categories as a lookup, built once by Scan.
 	categorySet map[string]bool
+
+	// keywords is Keywords compiled by Scan.
+	keywords *detect.Keywords
 
 	// emailExcludes is ExcludeEmails normalized by Scan.
 	emailExcludes []string
@@ -207,6 +218,11 @@ func ScanContext(ctx context.Context, roots []string, opts Options) ([]Finding, 
 	opts.emailExcludes = normalizeEmailExcludes(opts.ExcludeEmails)
 	opts.Excludes = cleanExcludes(opts.Excludes)
 	var stats Stats
+	kw, err := detect.CompileKeywords(opts.Keywords)
+	if err != nil {
+		return nil, stats, err
+	}
+	opts.keywords = kw
 	var files []string
 
 	selfDir := selfDataDir()
@@ -576,7 +592,7 @@ func scanFileContext(ctx context.Context, path string, opts Options, selfExe os.
 	}
 	viaOCR := status == extract.StatusOCR
 
-	matches := detect.ScanOnly(text, opts.categorySet)
+	matches := opts.matches(text)
 	var findings []Finding
 	secrets := csvSecrets(path, text)
 	pos := newLocator(viaOCR && strings.ContainsRune(text, '\f'))
@@ -647,6 +663,23 @@ func (l *byteLimiter) acquire(ctx context.Context, bytes int64) (func(), error) 
 			<-l.tokens
 		}
 	}, nil
+}
+
+// matches runs the selected PII detectors and the keyword search over one
+// piece of text and returns every hit in position order — the order the
+// line locator needs.
+func (o *Options) matches(text string) []detect.Match {
+	ms := detect.ScanOnly(text, o.categorySet)
+	if o.keywords == nil {
+		return ms
+	}
+	kw := o.keywords.Find(text)
+	if len(ms) == 0 {
+		return kw
+	}
+	ms = append(ms, kw...)
+	detect.SortMatches(ms)
+	return ms
 }
 
 // normalizeEmailExcludes flattens comma-separated entries, lowercases, and
@@ -888,7 +921,7 @@ func scanMailStore(path string, opts Options) fileResult {
 func mailFindings(path string, item extract.MailItem, attachment, text string, opts Options) []Finding {
 	var out []Finding
 	pos := newLocator(strings.ContainsRune(text, '\f'))
-	for _, m := range detect.ScanOnly(text, opts.categorySet) {
+	for _, m := range opts.matches(text) {
 		line, page := pos.advance(text, m.Start)
 		if m.Confidence < opts.MinConfidence {
 			continue
