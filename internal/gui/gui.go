@@ -49,6 +49,11 @@ type Options struct {
 	// launcher sets it: with no console there is no Ctrl+C, and without it
 	// every launch would leave a process behind until logout.
 	IdleExit time.Duration
+	// OnListen, if set, is called with the full page URL (token included)
+	// once the server is listening and before it starts serving. The
+	// double-click launcher uses it to record the running server so a later
+	// double-click can reopen the page instead of doing nothing.
+	OnListen func(url string)
 }
 
 type server struct {
@@ -129,6 +134,9 @@ func Run(opts Options) error {
 	}
 	url := fmt.Sprintf("http://%s/?token=%s", ln.Addr(), s.token)
 	fmt.Printf("%s GUI running at:\n\n  %s\n\nPress Ctrl+C (or use Quit on the page) to stop.\n", opts.Tool, url)
+	if opts.OnListen != nil {
+		opts.OnListen(url)
+	}
 	if opts.OpenBrowser {
 		openBrowser(url)
 	}
@@ -553,16 +561,21 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 }
 
 func openBrowser(url string) {
-	var cmd *exec.Cmd
+	if err := BrowserCommand(url).Start(); err != nil {
+		fmt.Printf("(could not open browser automatically: %v)\n", err)
+	}
+}
+
+// BrowserCommand returns the command that opens url in the user's default
+// browser. Callers that need to know whether that worked should Run it: the
+// helpers exit non-zero when no browser is registered.
+func BrowserCommand(url string) *exec.Cmd {
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.Command("open", url)
+		return exec.Command("open", url)
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
 	default:
-		cmd = exec.Command("xdg-open", url)
-	}
-	if err := cmd.Start(); err != nil {
-		fmt.Printf("(could not open browser automatically: %v)\n", err)
+		return exec.Command("xdg-open", url)
 	}
 }
