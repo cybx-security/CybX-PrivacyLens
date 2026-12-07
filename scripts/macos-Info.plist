@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Template for the PrivacyLens.app double-click launcher; build-all.sh
+<!-- Template for the CybX Privacy Lens.app double-click launcher; build-all.sh
      substitutes @VERSION@ when assembling the bundle. -->
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>PrivacyLens</string>
-	<key>CFBundleDisplayName</key><string>PrivacyLens</string>
+	<key>CFBundleName</key><string>CybX Privacy Lens</string>
+	<key>CFBundleDisplayName</key><string>CybX Privacy Lens</string>
 	<key>CFBundleIdentifier</key><string>com.cybx.privacylens.gui</string>
 	<key>CFBundleExecutable</key><string>PrivacyLens</string>
 	<key>CFBundleIconFile</key><string>icon</string>

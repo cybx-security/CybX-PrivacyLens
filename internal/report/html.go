@@ -16,7 +16,7 @@ var htmlTmpl = template.Must(template.New("report").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Tool}} — PII Scan Report</title>
+<title>{{.ProductName}} — PII Scan Report</title>
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --ink: #1c2733; --muted: #66727f;
@@ -68,7 +68,7 @@ var htmlTmpl = template.Must(template.New("report").Parse(`<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>{{.Tool}} — PII Scan Report</h1>
+  <h1>{{.ProductName}} — PII Scan Report</h1>
   <div class="meta">
     Generated {{.GeneratedAt.Format "Jan 2, 2006 15:04 MST"}} · v{{.Version}} · Duration {{.Duration}} ·
     Scanned: {{range $i, $r := .Roots}}{{if $i}}, {{end}}{{$r}}{{end}}
@@ -166,7 +166,7 @@ var htmlTmpl = template.Must(template.New("report").Parse(`<!DOCTYPE html>
   {{end}}
   {{if .Stats.UnreadDocs}}
   <div class="notice ocr"><strong>{{.Stats.FilesDocs}} document(s) were NOT searched</strong> — they are in formats
-  PrivacyLens cannot open (old-style .doc/.xls/.ppt, Outlook .msg, OpenDocument, and similar). Re-save them as
+  CybX Privacy Lens cannot open (old-style .doc/.xls/.ppt, Outlook .msg, OpenDocument, and similar). Re-save them as
   .docx, .xlsx, or PDF to include them, or review them by hand:
     <ul>{{range .Stats.UnreadDocs}}<li>{{.}}</li>{{end}}</ul>
   </div>

@@ -55,7 +55,7 @@ jobs:
           $exe = "$env:ProgramFiles\PrivacyLens\privacylens.exe"
           & $exe status; Check 'status'
           if (-not (Test-Path "$env:ProgramFiles\PrivacyLens\privacylens-gui.exe")) { throw 'GUI launcher not installed' }
-          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\PrivacyLens.lnk")) { throw 'Start Menu shortcut missing' }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\CybX Privacy Lens.lnk")) { throw 'Start Menu shortcut missing' }
           if (-not (Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PrivacyLens')) { throw 'Installed-apps entry missing' }
           schtasks /Query /TN "PrivacyLens Scan"; Check 'scheduled task query'
           & $exe -quiet testdata

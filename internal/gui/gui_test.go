@@ -169,7 +169,7 @@ func TestIndexEscapesDefaultPath(t *testing.T) {
 	if strings.Contains(page, name) || !strings.Contains(page, html.EscapeString(name)) {
 		t.Error("default path was not HTML-escaped in the page")
 	}
-	if strings.Contains(page, "__VERSION__") || strings.Count(page, "version test") == 0 || !strings.Contains(page, "<title>PrivacyLens vtest</title>") {
+	if strings.Contains(page, "__VERSION__") || strings.Count(page, "version test") == 0 || !strings.Contains(page, "<title>CybX Privacy Lens vtest</title>") {
 		t.Error("every __VERSION__ placeholder must be filled in")
 	}
 }

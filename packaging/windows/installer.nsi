@@ -1,4 +1,4 @@
-; PrivacyLens Setup - the Windows setup wizard (NSIS 3).
+; CybX Privacy Lens Setup - the Windows setup wizard (NSIS 3).
 ;
 ; The wizard is deliberately thin. It unpacks the program into Program
 ; Files and then runs "privacylens.exe install -wizard", which does the real
@@ -44,7 +44,12 @@ Var Relaunch ; "1" when /RELAUNCH was given (see .onInit)
   !error "VERSION is not defined (build with scripts/build-all.sh)"
 !endif
 
-Name "PrivacyLens"
+; The name people see. The program folder, data folder, scheduled task,
+; and Installed-apps registry key keep the original PrivacyLens name, so
+; upgrades replace the existing installation rather than adding a second.
+!define PRODUCT "CybX Privacy Lens"
+
+Name "${PRODUCT}"
 OutFile "${OUTFILE}"
 ; Fixed location: the scheduled task, shortcut, and status check all rely on
 ; it, so there is no folder-picker page.
@@ -52,12 +57,12 @@ InstallDir "$PROGRAMFILES64\PrivacyLens"
 RequestExecutionLevel admin
 ShowInstDetails show
 ShowUninstDetails show
-BrandingText "PrivacyLens ${VERSION}"
+BrandingText "${PRODUCT} ${VERSION}"
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "PrivacyLens"
+VIAddVersionKey "ProductName" "${PRODUCT}"
 VIAddVersionKey "CompanyName" "CybX"
-VIAddVersionKey "FileDescription" "PrivacyLens Setup"
+VIAddVersionKey "FileDescription" "${PRODUCT} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (c) CybX"
@@ -71,18 +76,18 @@ Var Purge
 !define MUI_FINISHPAGE_NOAUTOCLOSE
 !define MUI_UNFINISHPAGE_NOAUTOCLOSE
 
-!define MUI_WELCOMEPAGE_TITLE "Welcome to PrivacyLens ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "PrivacyLens finds personal information - Social Security numbers, card numbers, medical and bank details - stored in files on this computer, and shows you exactly where it is.$\r$\n$\r$\nSetup will:$\r$\n$\r$\n   -  install PrivacyLens for everyone who uses this computer$\r$\n   -  add it to the Start Menu$\r$\n   -  schedule an automatic scan every Sunday at 2:00 AM$\r$\n$\r$\nNothing PrivacyLens finds ever leaves this computer.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TITLE "Welcome to ${PRODUCT} ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "${PRODUCT} finds personal information - Social Security numbers, card numbers, medical and bank details - stored in files on this computer, and shows you exactly where it is.$\r$\n$\r$\nSetup will:$\r$\n$\r$\n   -  install ${PRODUCT} for everyone who uses this computer$\r$\n   -  add it to the Start Menu$\r$\n   -  schedule an automatic scan every Sunday at 2:00 AM$\r$\n$\r$\nNothing ${PRODUCT} finds ever leaves this computer.$\r$\n$\r$\nAny older version is replaced.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 
-!define MUI_FINISHPAGE_TITLE "PrivacyLens is installed"
-!define MUI_FINISHPAGE_TEXT "To use it, open the Start Menu and type PrivacyLens.$\r$\n$\r$\nIt opens in your web browser: choose the folders to check and click Scan. Every scan is saved automatically.$\r$\n$\r$\nTo remove PrivacyLens later, go to Settings > Apps > Installed apps."
+!define MUI_FINISHPAGE_TITLE "${PRODUCT} is installed"
+!define MUI_FINISHPAGE_TEXT "To use it, open the Start Menu and type ${PRODUCT}.$\r$\n$\r$\nIt opens in your web browser: choose the folders to check and click Scan. Every scan is saved automatically.$\r$\n$\r$\nTo remove ${PRODUCT} later, go to Settings > Apps > Installed apps."
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Open PrivacyLens now"
+!define MUI_FINISHPAGE_RUN_TEXT "Open ${PRODUCT} now"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 !insertmacro MUI_PAGE_FINISH
 
@@ -98,7 +103,7 @@ Function LaunchApp
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\privacylens-gui.exe"'
 FunctionEnd
 
-; StopApp closes any running PrivacyLens window launcher, which would
+; StopApp closes any running window launcher, which would
 ; otherwise keep its file locked. The launcher idles in the background for a
 ; few minutes after its browser tab is closed, so "it isn't open" is not
 ; something the user can reliably see.
@@ -108,7 +113,7 @@ FunctionEnd
   Sleep 500
 !macroend
 
-Section "PrivacyLens" SecMain
+Section "${PRODUCT}" SecMain
   SectionIn RO
   SetShellVarContext all
   !insertmacro StopApp
@@ -123,11 +128,13 @@ Section "PrivacyLens" SecMain
     File "/oname=privacylens.exe" "${SRC_AMD64}${PS}privacylens.exe"
     File "/oname=privacylens-gui.exe" "${SRC_AMD64}${PS}privacylens-gui.exe"
   ${EndIf}
-  File "/oname=PrivacyLens User Guide.docx" "${GUIDE}"
+  File "/oname=${PRODUCT} User Guide.docx" "${GUIDE}"
+  ; The guide under its name before the rebranding.
+  Delete "$INSTDIR\PrivacyLens User Guide.docx"
   ${If} ${Errors}
-    MessageBox MB_ICONSTOP|MB_OK "Setup could not replace the PrivacyLens program files - they are in use.$\r$\n$\r$\nIf a PrivacyLens scan is running, wait for it to finish, then run Setup again." /SD IDOK
+    MessageBox MB_ICONSTOP|MB_OK "Setup could not replace the ${PRODUCT} program files - they are in use.$\r$\n$\r$\nIf a ${PRODUCT} scan is running, wait for it to finish, then run Setup again." /SD IDOK
     SetErrorLevel 2
-    Abort "The PrivacyLens program files are in use."
+    Abort "The ${PRODUCT} program files are in use."
   ${EndIf}
   ; Written before "privacylens install" runs so the Installed-apps entry
   ; it registers points at this graphical uninstaller.
@@ -144,13 +151,13 @@ Section "-Configure"
   ${IfNot} ${SectionIsSelected} ${SecOCR}
     StrCpy $1 " -no-ocr"
   ${EndIf}
-  DetailPrint "Setting up PrivacyLens (this can take a few minutes)..."
+  DetailPrint "Setting up ${PRODUCT} (this can take a few minutes)..."
   nsExec::ExecToLog '"$INSTDIR\privacylens.exe" install -wizard$1'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONSTOP|MB_OK "Setup could not finish (code $0).$\r$\n$\r$\nThe list in the Setup window shows the step that failed. Fix that and run Setup again - it is safe to repeat." /SD IDOK
     SetErrorLevel 2
-    Abort "PrivacyLens setup did not complete."
+    Abort "${PRODUCT} setup did not complete."
   ${EndIf}
 
   ; Start Menu shortcut and Installed-apps entry, created here rather than
@@ -159,10 +166,13 @@ Section "-Configure"
   ; out to PowerShell and reg.exe they look like malware to antivirus
   ; behavior monitoring.
   SetShellVarContext all
-  CreateShortcut "$SMPROGRAMS\PrivacyLens.lnk" "$INSTDIR\privacylens-gui.exe" "" "$INSTDIR\privacylens-gui.exe" 0 SW_SHOWNORMAL "" "Find personal data (PII) stored on this computer"
-  DetailPrint "Start Menu shortcut: PrivacyLens"
+  ; The shortcut under its name before the rebranding would otherwise stay
+  ; in the Start Menu beside the new one.
+  Delete "$SMPROGRAMS\PrivacyLens.lnk"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\privacylens-gui.exe" "" "$INSTDIR\privacylens-gui.exe" 0 SW_SHOWNORMAL "" "Find personal data (PII) stored on this computer"
+  DetailPrint "Start Menu shortcut: ${PRODUCT}"
   !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\PrivacyLens"
-  WriteRegStr HKLM "${ARP}" "DisplayName" "PrivacyLens"
+  WriteRegStr HKLM "${ARP}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKLM "${ARP}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${ARP}" "Publisher" "CybX"
   WriteRegStr HKLM "${ARP}" "InstallLocation" "$INSTDIR"
@@ -184,7 +194,7 @@ SectionEnd
 ; section has been declared.
 Function .onInit
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP|MB_OK "PrivacyLens needs a 64-bit version of Windows." /SD IDOK
+    MessageBox MB_ICONSTOP|MB_OK "${PRODUCT} needs a 64-bit version of Windows." /SD IDOK
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -196,7 +206,7 @@ Function .onInit
   ${IfNot} ${Errors}
     !insertmacro UnselectSection ${SecOCR}
   ${EndIf}
-  ; /RELAUNCH reopens PrivacyLens (as the signed-in user) once setup is
+  ; /RELAUNCH reopens the app (as the signed-in user) once setup is
   ; done. The in-app updater runs "Setup /S /RELAUNCH": setup closes the
   ; running launcher to replace it, so it is setup that brings it back.
   StrCpy $Relaunch "0"
@@ -208,8 +218,8 @@ Function .onInit
 FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "The PrivacyLens program, its Start Menu entry, and the automatic weekly scan."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecOCR} "Lets PrivacyLens read text inside scanned documents and photos. Downloads the free Tesseract and Poppler tools (about 65 MB)."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "The ${PRODUCT} program, its Start Menu entry, and the automatic weekly scan."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecOCR} "Lets ${PRODUCT} read text inside scanned documents and photos. Downloads the free Tesseract and Poppler tools (about 65 MB)."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function un.onInit
@@ -240,6 +250,7 @@ Section "Uninstall"
   Delete "$INSTDIR\privacylens.exe.new"
   Delete "$INSTDIR\privacylens-gui.exe"
   Delete "$INSTDIR\privacylens-gui.exe.new"
+  Delete "$INSTDIR\${PRODUCT} User Guide.docx"
   Delete "$INSTDIR\PrivacyLens User Guide.docx"
   Delete "$INSTDIR\Uninstall.exe"
   ; On Windows 11, Uninstall.exe stays locked for as long as this temporary
@@ -258,6 +269,7 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   ; Normally already gone ("privacylens uninstall" removes both); repeated
   ; here in case the program itself could not run.
+  Delete "$SMPROGRAMS\${PRODUCT}.lnk"
   Delete "$SMPROGRAMS\PrivacyLens.lnk"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\PrivacyLens"
 SectionEnd

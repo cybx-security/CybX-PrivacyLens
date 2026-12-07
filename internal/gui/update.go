@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rdataback/privacylens/internal/buildinfo"
 	"github.com/rdataback/privacylens/internal/update"
 )
 
@@ -153,7 +154,8 @@ func (s *server) runUpdate(rel *update.Release) {
 	fail := func(err error) {
 		s.upd.set(func(st *updateState) { st.Phase, st.Error = "error", err.Error() })
 	}
-	dir, err := os.MkdirTemp("", "privacylens-update-")
+	update.RemoveOldDownloads()
+	dir, err := os.MkdirTemp("", update.DownloadDirPrefix)
 	if err != nil {
 		fail(err)
 		return
@@ -173,7 +175,7 @@ func (s *server) runUpdate(rel *update.Release) {
 	case "darwin":
 		msg = "macOS is asking for your password to install the update."
 	case "windows":
-		msg = "Windows is asking for permission. Setup then closes PrivacyLens and reopens it when it is done."
+		msg = "Windows is asking for permission. Setup then closes " + buildinfo.Name + " and reopens it when it is done."
 	}
 	s.upd.set(func(st *updateState) { st.Phase, st.Message = "installing", msg })
 	err = installRelease(ctx, path, true)
@@ -193,7 +195,7 @@ func (s *server) runUpdate(rel *update.Release) {
 		// Setup is running elevated and will terminate this process any
 		// moment; whatever the page sees last should already say so.
 		s.upd.set(func(st *updateState) {
-			st.Phase, st.Message = "done", "Setup is running. PrivacyLens reopens by itself when it finishes — you can close this tab."
+			st.Phase, st.Message = "done", "Setup is running. "+buildinfo.Name+" reopens by itself when it finishes — you can close this tab."
 		})
 		return
 	}
@@ -202,7 +204,7 @@ func (s *server) runUpdate(rel *update.Release) {
 	// carry the new version. If it does not, say so instead of reopening
 	// an old copy and calling it done.
 	if got := installedVersion(update.InstalledApp); got != "" && update.CompareVersions(got, rel.Version) < 0 {
-		fail(fmt.Errorf("the installer finished but %s is still version %s, not %s; run the installer from the download page, then open PrivacyLens from Applications", update.InstalledApp, got, rel.Version))
+		fail(fmt.Errorf("the installer finished but %s is still version %s, not %s; run the installer from the download page, then open "+buildinfo.Name+" from Applications", update.InstalledApp, got, rel.Version))
 		return
 	}
 	s.upd.set(func(st *updateState) { st.Phase, st.Message = "relaunching", "Installed. Opening the new version…" })
@@ -213,9 +215,9 @@ func (s *server) runUpdate(rel *update.Release) {
 		case reopened && update.AppBundle() != "" && opened != update.AppBundle():
 			st.Message = fmt.Sprintf("Updated to v%s and reopened from %s in a new browser tab — you can close this one. This window was running an old copy at %s; delete that copy so it is not opened again.", rel.Version, opened, update.AppBundle())
 		case reopened:
-			st.Message = fmt.Sprintf("Updated to v%s. PrivacyLens has reopened in a new browser tab — you can close this one.", rel.Version)
+			st.Message = fmt.Sprintf("Updated to v%s. "+buildinfo.Name+" has reopened in a new browser tab — you can close this one.", rel.Version)
 		default:
-			st.Message = fmt.Sprintf("Updated to v%s. Start PrivacyLens again to use the new version.", rel.Version)
+			st.Message = fmt.Sprintf("Updated to v%s. Start "+buildinfo.Name+" again to use the new version.", rel.Version)
 		}
 	})
 	// Let the page collect the final status before this version goes away.

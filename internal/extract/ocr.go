@@ -269,7 +269,7 @@ func ocrPDF(parent context.Context, path string) (string, error) {
 		sb.WriteString(text)
 	}
 	if len(pages) == ocrMaxPages {
-		fmt.Fprintf(&sb, "\f[PrivacyLens: OCR stopped at the %d-page cap; later pages were not read]\n", ocrMaxPages)
+		fmt.Fprintf(&sb, "\f[CybX Privacy Lens: OCR stopped at the %d-page cap; later pages were not read]\n", ocrMaxPages)
 	}
 	return sb.String(), nil
 }

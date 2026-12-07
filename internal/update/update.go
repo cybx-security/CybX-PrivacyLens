@@ -288,6 +288,22 @@ func get(ctx context.Context, url string) (*http.Response, error) {
 	return resp, nil
 }
 
+// DownloadDirPrefix names the temporary folders updates are downloaded
+// into (os.MkdirTemp("", DownloadDirPrefix)).
+const DownloadDirPrefix = "privacylens-update-"
+
+// RemoveOldDownloads deletes the folders earlier updates were downloaded
+// into. On Windows the setup wizard closes the app before it can tidy up
+// after itself, so each update would otherwise leave its Setup.exe in the
+// temp folder, and on Linux the archive is kept for the manual steps. Run
+// before a new download, when no earlier installer can still be running.
+func RemoveOldDownloads() {
+	old, _ := filepath.Glob(filepath.Join(os.TempDir(), DownloadDirPrefix+"*"))
+	for _, dir := range old {
+		os.RemoveAll(dir)
+	}
+}
+
 // ErrManual means the platform has no silent installer; the caller shows
 // the downloaded file and the commands to finish by hand.
 var ErrManual = errors.New("manual install")
@@ -330,7 +346,7 @@ func installPkg(ctx context.Context, pkg string) error {
 	if os.Geteuid() == 0 {
 		cmd = exec.CommandContext(ctx, "/usr/sbin/installer", "-pkg", pkg, "-target", "/")
 	} else {
-		script := fmt.Sprintf(`do shell script "/usr/sbin/installer -pkg '%s' -target /" with administrator privileges with prompt "PrivacyLens needs your password to install the update."`, pkg)
+		script := fmt.Sprintf(`do shell script "/usr/sbin/installer -pkg '%s' -target /" with administrator privileges with prompt "CybX Privacy Lens needs your password to install the update."`, pkg)
 		cmd = exec.CommandContext(ctx, "/usr/bin/osascript", "-e", script)
 	}
 	out, err := cmd.CombinedOutput()
@@ -388,7 +404,7 @@ func isElevated() bool {
 }
 
 // InstalledApp is where the macOS package puts the app.
-const InstalledApp = "/Applications/PrivacyLens.app"
+const InstalledApp = "/Applications/CybX Privacy Lens.app"
 
 // Relaunch starts the freshly installed GUI launcher on macOS (the Windows
 // wizard relaunches by itself) and returns the bundle it opened. It opens

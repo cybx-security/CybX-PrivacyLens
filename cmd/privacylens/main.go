@@ -24,8 +24,9 @@ import (
 )
 
 const (
-	toolName = buildinfo.Tool
-	version  = buildinfo.Version
+	toolName    = buildinfo.Tool // machine identifier in events and reports
+	displayName = buildinfo.Name // what people read
+	version     = buildinfo.Version
 )
 
 // Exit codes: 0 = clean, 1 = PII found, 2 = usage or runtime error.
@@ -110,7 +111,7 @@ func run() int {
 	memoryMB := flag.Int64("memory-budget", 256, "approximate aggregate `MB` allowed for files being extracted concurrently")
 	categories := flag.String("categories", "", "only look for these PII `types`, comma-separated (default: all; \"none\" with -keyword searches for keywords only). Types: "+strings.Join(detect.Categories(), ", "))
 	minConf := flag.String("min-confidence", "low", "minimum confidence to report: low, medium, or high")
-	noSave := flag.Bool("no-save", false, "do not auto-save reports to the PrivacyLens data folder (auto-save is on unless -json/-csv/-html is given)")
+	noSave := flag.Bool("no-save", false, "do not auto-save reports to the CybX Privacy Lens data folder (auto-save is on unless -json/-csv/-html is given)")
 	noFindingsLog := flag.Bool("no-findings-log", false, "do not stream findings to the Insights log (every scan appends to "+paths.SystemFindingsLog()+" when it exists, else the per-user log)")
 	quiet := flag.Bool("quiet", false, "suppress console output (exit code still reflects findings)")
 	verbose := flag.Bool("verbose", false, "also list files that could not be read")
@@ -137,7 +138,7 @@ reports the file, location, category, and masked context of every hit.
 sets up the program, scan manifest, weekly scheduled scan, and OCR tools.
 
 Flags:
-`, toolName, version)
+`, displayName, version)
 		flag.PrintDefaults()
 		fmt.Fprintf(os.Stderr, `
 Exit codes:
@@ -160,7 +161,7 @@ Examples:
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Printf("%s v%s\n", toolName, version)
+		fmt.Printf("%s v%s\n", displayName, version)
 		return exitClean
 	}
 

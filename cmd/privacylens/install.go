@@ -61,6 +61,13 @@ type installPaths struct {
 	legacyBin string
 	// shortcut is the all-users Start Menu shortcut (Windows only).
 	shortcut string
+	// legacyGUI and legacyShortcut are the app and Start Menu shortcut
+	// under the name releases before the CybX Privacy Lens branding used
+	// (PrivacyLens.app, PrivacyLens.lnk). The new ones have a different
+	// name, so nothing overwrites the old ones: an upgrade removes them, or
+	// they stay behind as a second, outdated entry.
+	legacyGUI      string
+	legacyShortcut string
 	// desktopEntry is the applications-menu entry (Linux only).
 	desktopEntry string
 }
@@ -96,14 +103,17 @@ func resolveInstallPaths() installPaths {
 		p.etcDir = filepath.Join(data, "PrivacyLens")
 		p.manifest = filepath.Join(p.etcDir, "scan.json")
 		p.legacyBin = filepath.Join(p.etcDir, "privacylens.exe")
-		p.shortcut = filepath.Join(data, "Microsoft", "Windows", "Start Menu", "Programs", "PrivacyLens.lnk")
+		startMenu := filepath.Join(data, "Microsoft", "Windows", "Start Menu", "Programs")
+		p.shortcut = filepath.Join(startMenu, displayName+".lnk")
+		p.legacyShortcut = filepath.Join(startMenu, "PrivacyLens.lnk")
 		return p
 	}
 	p.binDir = "/usr/local/bin"
 	p.binPath = "/usr/local/bin/privacylens"
 	p.guiPath = "/usr/local/bin/privacylens-gui"
 	if runtime.GOOS == "darwin" {
-		p.guiPath = "/Applications/PrivacyLens.app"
+		p.guiPath = "/Applications/" + macAppName
+		p.legacyGUI = "/Applications/PrivacyLens.app"
 	}
 	if runtime.GOOS == "linux" {
 		p.desktopEntry = "/usr/share/applications/privacylens.desktop"
@@ -125,7 +135,7 @@ func guiSource() string {
 	case "windows":
 		name = "privacylens-gui.exe"
 	case "darwin":
-		name = "PrivacyLens.app"
+		name = macAppName
 	}
 	src := filepath.Join(filepath.Dir(exe), name)
 	if _, err := os.Stat(src); err != nil {
@@ -172,7 +182,7 @@ func elevatedOrRelaunch(sub string, args []string) (proceed bool, code int) {
 		fmt.Fprintf(os.Stderr, "error: %s needs administrator rights. Run it with sudo:\n\n  sudo privacylens %s\n", sub, strings.Join(append([]string{sub}, args...), " "))
 		return false, exitError
 	}
-	fmt.Printf("PrivacyLens %s needs administrator permission.\nApprove the Windows prompt - the %s continues in a new window.\n", sub, sub)
+	fmt.Printf(displayName+" %s needs administrator permission.\nApprove the Windows prompt - the %s continues in a new window.\n", sub, sub)
 	relaunch := append([]string{sub}, args...)
 	if !hasFlag(args, "pause") {
 		relaunch = append(relaunch, "-pause") // the new window would vanish on completion
@@ -207,7 +217,7 @@ func runInstall(args []string) int {
 		fmt.Fprintf(os.Stderr, `Usage:
   privacylens install [-no-ocr] [-pause]
 
-Installs PrivacyLens for every user of this computer: the program, a starter
+Installs CybX Privacy Lens for every user of this computer: the program, a starter
 scan manifest, the weekly scheduled scan (Sundays 02:00), and - unless
 -no-ocr is given - the OCR tools via the system package manager. Needs
 administrator rights: on Windows it asks for them itself; on Linux and
@@ -253,7 +263,7 @@ func install(p installPaths, opts installOptions) int {
 		_, statErr = os.Stat(p.legacyBin)
 		upgrade = statErr == nil
 	}
-	fmt.Printf("%s %s - installer\n", toolName, version)
+	fmt.Printf("%s %s - installer\n", displayName, version)
 	if upgrade {
 		fmt.Println("An existing installation was found; it will be updated in place.")
 	}
@@ -277,15 +287,10 @@ func install(p installPaths, opts installOptions) int {
 	guiInstalled := false
 	if src := guiSource(); src != "" {
 		if err := installGUI(src, p.guiPath); err != nil {
-			warnf("could not install the app window launcher (%v); if PrivacyLens is open, click Quit PrivacyLens in its browser tab and run the installer again", err)
+			warnf("could not install the app window launcher (%v); if CybX Privacy Lens is open, click Quit CybX Privacy Lens in its browser tab and run the installer again", err)
 		} else {
 			guiInstalled = true
 			okf("%s", p.guiPath)
-			if runtime.GOOS == "darwin" && !strings.HasPrefix(src, "/Applications/") {
-				// Every .app on disk shows up in Launchpad and Spotlight,
-				// so a copy left in Downloads looks like a second install.
-				notef("the downloaded copy in %s is no longer needed; delete that folder so only the installed app appears in Launchpad", filepath.Dir(src))
-			}
 		}
 	}
 	if !guiInstalled {
@@ -294,6 +299,7 @@ func install(p installPaths, opts installOptions) int {
 		guiInstalled = fileExists(p.guiPath)
 	}
 	removeLegacyBinary(p)
+	removeOldCopies(p)
 
 	// OCR tools before the manifest, so a fresh manifest can enable OCR
 	// only when the tools actually work.
@@ -351,7 +357,7 @@ func install(p installPaths, opts installOptions) int {
 	}
 	if p.desktopEntry != "" && guiInstalled {
 		if err := os.WriteFile(p.desktopEntry, []byte(desktopEntry), 0o644); err == nil {
-			okf("application menu entry: PrivacyLens")
+			okf("application menu entry: %s", displayName)
 		}
 	}
 	agent := checkInsightsAgent(p.logPath)
@@ -368,7 +374,7 @@ func install(p installPaths, opts installOptions) int {
   Insights       %s
 
 What to do next
-`, toolName, version, p.binPath, p.manifest, scanRoots, p.logPath, ocrSummary(noOCR), agent.summary)
+`, displayName, version, p.binPath, p.manifest, scanRoots, p.logPath, ocrSummary(noOCR), agent.summary)
 	for _, l := range nextSteps(p, guiInstalled, agent) {
 		fmt.Println("  - " + l)
 	}
@@ -381,11 +387,11 @@ func nextSteps(p installPaths, gui bool, agent agentState) []string {
 	var out []string
 	switch {
 	case runtime.GOOS == "windows":
-		out = append(out, `Scan now: open "PrivacyLens" from the Start Menu.`)
+		out = append(out, `Scan now: open "`+displayName+`" from the Start Menu.`)
 	case gui && runtime.GOOS == "darwin":
-		out = append(out, "Scan now: open PrivacyLens from the Applications folder.")
+		out = append(out, "Scan now: open "+displayName+" from the Applications folder.")
 	case gui:
-		out = append(out, "Scan now: open PrivacyLens from the applications menu, or run: privacylens gui")
+		out = append(out, "Scan now: open "+displayName+" from the applications menu, or run: privacylens gui")
 	default:
 		out = append(out, "Scan now: run  privacylens gui  (opens in your browser), or  privacylens <folder>")
 	}
@@ -397,7 +403,7 @@ func nextSteps(p installPaths, gui bool, agent agentState) []string {
 		out = append(out, "Connect to Insights: add the findings log to the agent's ossec.conf (see deploy/insights/agent-ossec.conf-snippet.xml), then restart the agent.")
 	}
 	if runtime.GOOS == "windows" {
-		out = append(out, `Remove it: Settings > Apps > Installed apps > PrivacyLens > Uninstall.`)
+		out = append(out, `Remove it: Settings > Apps > Installed apps > `+displayName+` > Uninstall.`)
 	} else {
 		out = append(out, "Remove it: sudo privacylens uninstall")
 	}
@@ -529,7 +535,7 @@ func finishWindowsInstall(p installPaths, gui bool) {
 	if err := createShortcut(p.shortcut, target, args, p.binDir, "Find personal data (PII) stored on this computer"); err != nil {
 		warnf("could not create the Start Menu shortcut (%v)", err)
 	} else {
-		okf("Start Menu shortcut: PrivacyLens")
+		okf("Start Menu shortcut: %s", displayName)
 	}
 	if err := writeUninstallEntry(uninstallEntryValues(p)); err != nil {
 		warnf(`could not register with "Installed apps" (%v)`, err)
@@ -553,7 +559,7 @@ func uninstallEntryValues(p installPaths) []regValue {
 		quiet = []regValue{{"QuietUninstallString", "REG_SZ", `"` + wizard + `" /S`}}
 	}
 	return append(quiet, []regValue{
-		{"DisplayName", "REG_SZ", toolName},
+		{"DisplayName", "REG_SZ", displayName},
 		{"DisplayVersion", "REG_SZ", version},
 		{"Publisher", "REG_SZ", "CybX"},
 		{"InstallLocation", "REG_SZ", p.binDir},
@@ -580,7 +586,7 @@ func runUninstall(args []string) int {
 		fmt.Fprintf(os.Stderr, `Usage:
   privacylens uninstall [-purge] [-pause]
 
-Removes PrivacyLens from this computer: the weekly scheduled scan, the
+Removes CybX Privacy Lens from this computer: the weekly scheduled scan, the
 program, and its shortcuts. The scan settings, saved reports, and the
 findings log are kept (they are your records) unless -purge is given.
 The OCR tools (Tesseract, poppler) are separate programs and are left
@@ -619,7 +625,7 @@ Flags:
 // uninstall removes the installation and returns an optional final action
 // to run just before the process exits.
 func uninstall(p installPaths, purge bool) (cleanup func()) {
-	fmt.Printf("%s %s - uninstaller\n", toolName, version)
+	fmt.Printf("%s %s - uninstaller\n", displayName, version)
 	steps := &stepPrinter{total: 3}
 	// gone reports a removal, treating "was never there" as nothing to say.
 	gone := func(what string, err error) {
@@ -639,6 +645,7 @@ func uninstall(p installPaths, purge bool) (cleanup func()) {
 	steps.step("Removing the program")
 	if runtime.GOOS == "windows" {
 		gone("Start Menu shortcut", os.Remove(p.shortcut))
+		gone("old Start Menu shortcut", os.Remove(p.legacyShortcut))
 		deleteUninstallEntry()
 		gone("old copy "+p.legacyBin, os.Remove(p.legacyBin))
 		binDir := p.binDir
@@ -654,6 +661,7 @@ func uninstall(p installPaths, purge bool) (cleanup func()) {
 		if runtime.GOOS == "darwin" {
 			execCmd("pkgutil", "--forget", macPkgID) // receipt of the .pkg installer, if that is how it arrived
 			gone(p.guiPath, removeAllIfExists(p.guiPath))
+			gone(p.legacyGUI, removeAllIfExists(p.legacyGUI))
 		} else {
 			gone(p.guiPath, os.Remove(p.guiPath))
 			if p.desktopEntry != "" {
@@ -672,12 +680,12 @@ func uninstall(p installPaths, purge bool) (cleanup func()) {
 	} else {
 		notef("kept: scan settings  %s", p.manifest)
 		notef("kept: findings log   %s", p.logPath)
-		notef("kept: saved reports  (in each user's PrivacyLens data folder)")
+		notef("kept: saved reports  (in each user's CybX Privacy Lens data folder)")
 		notef("to delete these as well, run: privacylens uninstall -purge")
 	}
 	notef("the OCR tools (Tesseract, poppler) were left installed; remove them separately if unwanted")
 
-	fmt.Printf("\n%s has been uninstalled.\n", toolName)
+	fmt.Printf("\n%s has been uninstalled.\n", displayName)
 	return cleanup
 }
 
@@ -1150,7 +1158,7 @@ func tryRun(name string, args ...string) bool {
 
 const desktopEntry = `[Desktop Entry]
 Type=Application
-Name=PrivacyLens
+Name=CybX Privacy Lens
 Comment=Find personal data (PII) stored on this computer
 Exec=/usr/local/bin/privacylens-gui
 Terminal=false
@@ -1159,7 +1167,7 @@ Categories=Utility;Security;
 
 const systemdService = `# Installed by "privacylens install".
 [Unit]
-Description=PrivacyLens PII scan
+Description=CybX Privacy Lens PII scan
 Wants=privacylens.timer
 
 [Service]
@@ -1176,7 +1184,7 @@ WantedBy=multi-user.target
 
 const systemdTimer = `# Installed by "privacylens install".
 [Unit]
-Description=Weekly PrivacyLens PII scan
+Description=Weekly CybX Privacy Lens PII scan
 
 [Timer]
 OnCalendar=Sun 02:00

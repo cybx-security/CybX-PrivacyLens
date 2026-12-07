@@ -1,14 +1,14 @@
 #!/bin/bash
-# Double-click uninstaller for PrivacyLens on macOS.
+# Double-click uninstaller for CybX Privacy Lens on macOS.
 cd "$(dirname "$0")" || exit 1
 clear
-echo "PrivacyLens Uninstall"
+echo "CybX Privacy Lens Uninstall"
 echo "====================="
 echo
 BIN=/usr/local/bin/privacylens
 [ -x "$BIN" ] || BIN=./privacylens
 if [ ! -x "$BIN" ]; then
-  echo "PrivacyLens does not appear to be installed on this Mac."
+  echo "CybX Privacy Lens does not appear to be installed on this Mac."
 else
   echo "Type your Mac password when asked (nothing shows as you type) and press Return."
   echo

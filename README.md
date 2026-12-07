@@ -1,4 +1,4 @@
-# PrivacyLens
+# CybX Privacy Lens
 
 Cross-platform PII discovery scanner. Point it at folders and it finds
 personally identifiable information — Social Security numbers, credit cards,
@@ -15,8 +15,8 @@ Hand a customer one file from `dist/packages/`:
 
 | Platform | File | To install | Afterwards |
 | --- | --- | --- | --- |
-| Windows | `PrivacyLens-Setup-<version>.exe` | Double-click it and follow the wizard (Next, Install, Finish) | **PrivacyLens** in the Start Menu; uninstall from Settings › Apps |
-| macOS | `PrivacyLens-<version>.pkg` | Double-click it and follow the installer | **PrivacyLens** in Applications; uninstall with `sudo privacylens uninstall` |
+| Windows | `PrivacyLens-Setup-<version>.exe` | Double-click it and follow the wizard (Next, Install, Finish) | **CybX Privacy Lens** in the Start Menu; uninstall from Settings › Apps |
+| macOS | `PrivacyLens-<version>.pkg` | Double-click it and follow the installer | **CybX Privacy Lens** in Applications; uninstall with `sudo privacylens uninstall` |
 | Linux | `PrivacyLens-<version>-linux-<arch>.tar.gz` | Extract, then `./install.sh` | `privacylens gui` or the applications menu |
 
 One Windows setup file covers Intel/AMD and ARM PCs; one macOS package
@@ -26,7 +26,7 @@ tools) and `sudo installer -pkg PrivacyLens-<version>.pkg -target /`.
 
 `dist/packages/` also holds portable per-architecture zips
 (`PrivacyLens-<version>-windows-amd64.zip`, `…-macos-arm64.zip`) with
-double-click **Install PrivacyLens** scripts, for when an installer program
+double-click **Install CybX Privacy Lens** scripts, for when an installer program
 is not wanted.
 
 Until the files are code-signed (see [Code signing](#code-signing-for-distribution)),
@@ -185,13 +185,13 @@ searched, a Mac profile folder once rather than per message.
 **macOS needs Full Disk Access.** The Outlook profile folder is protected by
 macOS privacy controls: without Full Disk Access every read fails with
 "operation not permitted" and the mailbox silently looks empty. macOS has no
-way for a program to ask for this permission, so PrivacyLens does the next
+way for a program to ask for this permission, so CybX Privacy Lens does the next
 best thing. Ticking **Mail scan** in the GUI checks whether the mailbox can
 be read right now; if not, a box under the options walks through the fix,
 with an **Open Full Disk Access settings** button that opens System Settings
-on the right pane, a **Show PrivacyLens in Finder** link for dragging the app
+on the right pane, a **Show CybX Privacy Lens in Finder** link for dragging the app
 onto the list, and **Check again**. It names the app to switch on:
-`PrivacyLens` when run from the app, or the terminal app (Terminal, iTerm,
+`CybX Privacy Lens` when run from the app, or the terminal app (Terminal, iTerm,
 …) when run from the command line. A scan that ran into the block still
 says so prominently — in the GUI (with the same button), the HTML report,
 and the console — so a blocked mailbox is never mistaken for a clean one.
@@ -202,8 +202,8 @@ same way: close Outlook and run it again.
 a Developer ID.** macOS grants the permission to an app's code-signing
 identity; the ad-hoc signature the unsigned builds carry is a hash of the
 exact binary, so every new version looks like a new app and the old grant
-stops applying even though PrivacyLens still shows as enabled in the list.
-The fix is to remove PrivacyLens from the Full Disk Access list and add it
+stops applying even though CybX Privacy Lens still shows as enabled in the list.
+The fix is to remove CybX Privacy Lens from the Full Disk Access list and add it
 again (the in-app guidance says so), then quit and reopen it from
 Applications. A Developer ID signature identifies the app by team and
 bundle ID, which is stable across versions, and ends this — one more reason
@@ -236,7 +236,7 @@ rejected (a typo fails loudly rather than silently scanning nothing).
 
 `privacylens gui` starts a local web interface and opens your browser
 (non-technical users can instead double-click the standalone launcher —
-`privacylens-gui.exe` on Windows, `PrivacyLens.app` on macOS — which opens
+`privacylens-gui.exe` on Windows, `CybX Privacy Lens.app` on macOS — which opens
 the same interface with no terminal involved): enter
 paths, set options, hit **Scan**, filter the results table, and download the
 HTML/JSON/CSV/syslog reports. It is the same engine and the same single
@@ -252,7 +252,7 @@ lists every report saved on this computer (GUI and command-line runs
 alike), with the settings each used; any of them can be reopened in the
 page and downloaded again in any format.
 
-**Quit PrivacyLens** (top right of the page) stops the program. The
+**Quit CybX Privacy Lens** (top right of the page) stops the program. The
 double-click launcher also stops by itself about 15 minutes after its last
 browser tab is closed (never during a scan), so nothing is left running in
 the background. Reloading the page is fine — the session survives it.
@@ -390,7 +390,7 @@ API root for testing.
 Results are never silently lost. When no output flags or manifest outputs
 are given, every scan automatically saves a timestamped HTML + JSON report
 and appends its events to the NDJSON findings log, in the per-user
-PrivacyLens data folder:
+CybX Privacy Lens data folder:
 
 | Platform | Data folder |
 | --- | --- |
@@ -523,7 +523,7 @@ a "what to do next" list. It:
 - copies the program to an administrator-only location —
   `C:\Program Files\PrivacyLens\` on Windows, `/usr/local/bin/privacylens`
   elsewhere — along with the GUI launcher when it sits beside the installer
-  (`privacylens-gui.exe`; `/Applications/PrivacyLens.app` on macOS)
+  (`privacylens-gui.exe`; `/Applications/CybX Privacy Lens.app` on macOS)
 - writes a starter `scan.json` manifest (an existing one is never touched) to
   `C:\ProgramData\PrivacyLens\` or `/etc/privacylens/`
 - registers the weekly scan, Sundays 02:00 — Task Scheduler ("PrivacyLens
@@ -558,7 +558,7 @@ calls the old `C:\ProgramData\PrivacyLens\privacylens.exe` path, update it.
 is it scanning, are findings reaching Insights?" in plain language:
 
 ```
-PrivacyLens 0.9.9 - status of this computer
+CybX Privacy Lens 0.9.9 - status of this computer
 
   ok   Program        C:\Program Files\PrivacyLens\privacylens.exe
   ok   Scan settings  C:\ProgramData\PrivacyLens\scan.json - scans: C:\Users
@@ -576,7 +576,7 @@ On-demand scans after install: `Start-ScheduledTask -TaskName "PrivacyLens
 Scan"` / `systemctl start privacylens.service` / `sudo launchctl start
 com.cybx.privacylens`.
 
-**Uninstalling** — Settings › Apps › Installed apps › PrivacyLens on
+**Uninstalling** — Settings › Apps › Installed apps › CybX Privacy Lens on
 Windows, or `privacylens uninstall` (with sudo on Linux/macOS). It removes
 the weekly scan, the program, and its shortcuts. The manifest, saved
 reports, and findings log are your records and are kept; add `-purge` to

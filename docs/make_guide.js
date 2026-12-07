@@ -136,7 +136,7 @@ const doc = new Document({
       },
       children: [
         new Paragraph({ spacing: { before: 3200, after: 0 }, alignment: AlignmentType.CENTER,
-          children: [new TextRun({ text: "PrivacyLens", bold: true, size: 72, color: INKDARK })] }),
+          children: [new TextRun({ text: "CybX Privacy Lens", bold: true, size: 72, color: INKDARK })] }),
         new Paragraph({ spacing: { before: 120, after: 0 }, alignment: AlignmentType.CENTER,
           border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: ACCENT, space: 8 } },
           children: [new TextRun({ text: "PII Discovery Scanner", size: 32, color: "66727F" })] }),
@@ -164,7 +164,7 @@ const doc = new Document({
             tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
             border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC", space: 4 } },
             children: [
-              new TextRun({ text: "PrivacyLens Administrator & User Guide", size: 17, color: "66727F" }),
+              new TextRun({ text: "CybX Privacy Lens Administrator & User Guide", size: 17, color: "66727F" }),
               new TextRun({ text: "\tv0.9.9", size: 17, color: "66727F" }),
             ],
           })],
@@ -187,9 +187,9 @@ const doc = new Document({
         new Paragraph({ children: [new PageBreak()] }),
 
         // ================= 1. Overview =================
-        h1("1. What PrivacyLens Is"),
+        h1("1. What CybX Privacy Lens Is"),
         p([
-          plain("PrivacyLens finds personally identifiable information (PII) sitting in files where it should not be. You point it at folders; it crawls every subfolder, reads each file it can, and reports "),
+          plain("CybX Privacy Lens finds personally identifiable information (PII) sitting in files where it should not be. You point it at folders; it crawls every subfolder, reads each file it can, and reports "),
           bold("which file"), plain(", "), bold("which line"), plain(", "),
           bold("what category of PII"), plain(", and "), bold("the surrounding context"),
           plain(" of every hit — so the data can be moved, encrypted, or deleted before it becomes a breach finding."),
@@ -200,7 +200,7 @@ const doc = new Document({
         bullet([bold("Scheduled + SIEM"), plain(" — an unattended weekly scan whose findings flow through an Insights agent to your security dashboard.")]),
         p([
           bold("Privacy stance: "),
-          plain("PrivacyLens never sends data anywhere on its own. Scanning happens entirely on the machine; findings only leave it if you configure a syslog destination or ship the log file with an agent. Reported values are masked by default so the reports themselves do not become a second copy of the PII."),
+          plain("CybX Privacy Lens never sends data anywhere on its own. Scanning happens entirely on the machine; findings only leave it if you configure a syslog destination or ship the log file with an agent. Reported values are masked by default so the reports themselves do not become a second copy of the PII."),
         ]),
 
         // ================= 2. How it works =================
@@ -265,12 +265,12 @@ const doc = new Document({
         new Paragraph({ children: [new PageBreak()] }),
         h1("3. Setting It Up"),
         h2("3.1 Installation"),
-        p("PrivacyLens is installed from a single file per platform. Installing takes about two minutes:"),
+        p("CybX Privacy Lens is installed from a single file per platform. Installing takes about two minutes:"),
         tbl([1500, 2900, 2760, 2200],
           ["Platform", "File", "To install", "Afterwards"],
           [
-            ["Windows", [mono("PrivacyLens-Setup-<version>.exe")], "Double-click it and follow the setup wizard: Next, Install, Finish. Click Yes when Windows asks for permission.", "PrivacyLens is in the Start Menu and under Settings › Apps › Installed apps."],
-            ["macOS", [mono("PrivacyLens-<version>.pkg")], "Double-click it and follow the installer. Enter the Mac password when asked.", "PrivacyLens is in the Applications folder."],
+            ["Windows", [mono("PrivacyLens-Setup-<version>.exe")], "Double-click it and follow the setup wizard: Next, Install, Finish. Click Yes when Windows asks for permission.", "CybX Privacy Lens is in the Start Menu and under Settings › Apps › Installed apps."],
+            ["macOS", [mono("PrivacyLens-<version>.pkg")], "Double-click it and follow the installer. Enter the Mac password when asked.", "CybX Privacy Lens is in the Applications folder."],
             ["Linux", [mono("PrivacyLens-<version>-linux-<arch>.tar.gz")], [plain("Extract it and run "), mono("./install.sh")], [mono("privacylens gui"), plain(" or the applications menu.")]],
           ]),
         spacer(),
@@ -294,7 +294,7 @@ const doc = new Document({
         spacer(),
         p([
           bold("Permissions matter. "),
-          plain("PrivacyLens sees exactly what the account running it can read. To scan all of C:\\Users, run from an elevated prompt (the installed scheduled task runs as SYSTEM for this reason). Anything unreadable is counted and listed as an error — it never silently disappears."),
+          plain("CybX Privacy Lens sees exactly what the account running it can read. To scan all of C:\\Users, run from an elevated prompt (the installed scheduled task runs as SYSTEM for this reason). Anything unreadable is counted and listed as an error — it never silently disappears."),
         ]),
 
         h2("3.2 The scan manifest (scan.json)"),
@@ -359,7 +359,7 @@ const doc = new Document({
           "systemctl start privacylens.service                (Linux)",
           "sudo launchctl start com.cybx.privacylens          (macOS)",
         ]),
-        p([bold("Uninstalling. "), plain("On Windows use Settings › Apps › Installed apps › PrivacyLens › Uninstall — it asks whether to keep your records. On any platform "), mono("privacylens uninstall"), plain(" does the same (with sudo on Linux and macOS). It removes the weekly scan, the program, and its shortcuts. The scan settings, saved reports, and findings log are your records and are kept — add "), mono("-purge"), plain(" to delete them as well. The OCR tools are separate programs and stay installed.")]),
+        p([bold("Uninstalling. "), plain("On Windows use Settings › Apps › Installed apps › CybX Privacy Lens › Uninstall — it asks whether to keep your records. On any platform "), mono("privacylens uninstall"), plain(" does the same (with sudo on Linux and macOS). It removes the weekly scan, the program, and its shortcuts. The scan settings, saved reports, and findings log are your records and are kept — add "), mono("-purge"), plain(" to delete them as well. The OCR tools are separate programs and stay installed.")]),
         p([bold("Upgrading from 0.9.5 or earlier on Windows. "), plain("Earlier versions installed the program into C:\\ProgramData\\PrivacyLens. Version 0.9.6 moves it to C:\\Program Files\\PrivacyLens, which only administrators can change, re-points the scheduled task, and removes the old copy. Scan settings and the findings log stay where they were, so the Insights agent needs no change. Update any script that calls the old path.")]),
         p("Note: on Windows the task’s “last result” shows 0x1 after a scan that found PII — that is the “findings present” exit code, not a failure (see section 4.5)."),
 
@@ -371,7 +371,7 @@ const doc = new Document({
 
         // ================= 4. Using =================
         new Paragraph({ children: [new PageBreak()] }),
-        h1("4. Using PrivacyLens"),
+        h1("4. Using CybX Privacy Lens"),
         h2("4.1 Command line"),
         ...code([
           "# Scan a folder, summary in the terminal",
@@ -419,7 +419,7 @@ const doc = new Document({
         p([
           plain("Results are never silently lost. If a scan is run with "),
           bold("no output flags at all"),
-          plain(" — the way a non-technical user runs it — PrivacyLens automatically saves a timestamped HTML and JSON report, and appends the scan's events to the findings log, inside the per-user PrivacyLens data folder:"),
+          plain(" — the way a non-technical user runs it — CybX Privacy Lens automatically saves a timestamped HTML and JSON report, and appends the scan's events to the findings log, inside the per-user CybX Privacy Lens data folder:"),
         ]),
         tbl([2600, 6760],
           ["Platform", "Data folder"],
@@ -448,8 +448,8 @@ const doc = new Document({
         ]),
 
         h2("4.3 The GUI"),
-        p([plain("Double-click the PrivacyLens launcher ("), mono("privacylens-gui.exe"), plain(" on Windows, "), mono("PrivacyLens.app"), plain(" on macOS) — or run "), mono("privacylens gui"), plain(" from a terminal — and your browser opens the interface: enter one path per line, set exclusions and the confidence threshold — and, when the OCR tools are installed, tick “OCR scanned documents & images” — and press Scan. To look for a word or phrase as well, type it in “Keywords or phrases to find” (one per line); untick every PII type to search for the keywords only, in files or — with “Mail scan” ticked — in Outlook mailboxes. Results appear as summary cards plus a table you can filter by text, category, or confidence, and every report format is available from download buttons. Every scan is also saved automatically (section 4.2) — the green banner under the results lists exactly where.")]),
-        p("The GUI is local-only by design: it binds to 127.0.0.1 and refuses anything else, every request requires a random per-session key embedded in the launch URL, and nothing ever leaves the machine. To stop it, click Quit PrivacyLens at the top right of the page (or press Ctrl+C in the terminal it was started from). The double-click launcher also stops by itself about 15 minutes after its last browser tab is closed — never during a scan — so nothing is left running. Reloading the page is fine."),
+        p([plain("Double-click the CybX Privacy Lens launcher ("), mono("privacylens-gui.exe"), plain(" on Windows, "), mono("CybX Privacy Lens.app"), plain(" on macOS) — or run "), mono("privacylens gui"), plain(" from a terminal — and your browser opens the interface: enter one path per line, set exclusions and the confidence threshold — and, when the OCR tools are installed, tick “OCR scanned documents & images” — and press Scan. To look for a word or phrase as well, type it in “Keywords or phrases to find” (one per line); untick every PII type to search for the keywords only, in files or — with “Mail scan” ticked — in Outlook mailboxes. Results appear as summary cards plus a table you can filter by text, category, or confidence, and every report format is available from download buttons. Every scan is also saved automatically (section 4.2) — the green banner under the results lists exactly where.")]),
+        p("The GUI is local-only by design: it binds to 127.0.0.1 and refuses anything else, every request requires a random per-session key embedded in the launch URL, and nothing ever leaves the machine. To stop it, click Quit CybX Privacy Lens at the top right of the page (or press Ctrl+C in the terminal it was started from). The double-click launcher also stops by itself about 15 minutes after its last browser tab is closed — never during a scan — so nothing is left running. Reloading the page is fine."),
 
         h2("4.4 Reading each output"),
         bullet([bold("Console"), plain(" — a category summary table, then every finding grouped by file. Good for quick checks.")]),
@@ -471,7 +471,7 @@ const doc = new Document({
         h2("4.6 OCR — reading scanned documents and images"),
         p([
           plain("With OCR enabled ("), mono("-ocr"), plain(" flag, "), mono("“ocr”: true"),
-          plain(" in the manifest, or the GUI checkbox), PrivacyLens reads image files (.png, .jpg, .tif, .bmp) and scanned/image-only PDFs instead of just flagging them. PDFs are attributed by "),
+          plain(" in the manifest, or the GUI checkbox), CybX Privacy Lens reads image files (.png, .jpg, .tif, .bmp) and scanned/image-only PDFs instead of just flagging them. PDFs are attributed by "),
           bold("page number"),
           plain(" (with the line counted within the page) so a hit in a 40-page scan is findable."),
         ]),
@@ -541,7 +541,7 @@ const doc = new Document({
         tbl([1400, 1300, 6660],
           ["Rule ID", "Level", "Fires when"],
           [
-            ["100950", "0 (silent)", "Any PrivacyLens event — the base rule the others build on."],
+            ["100950", "0 (silent)", "Any CybX Privacy Lens event — the base rule the others build on."],
             ["100951", "10", "A finding with high confidence."],
             ["100952", "7", "A finding with medium confidence."],
             ["100953", "12", "Category is SSN, ITIN, or credit card (any confidence)."],
@@ -582,7 +582,7 @@ const doc = new Document({
         tbl([3300, 6060],
           ["Symptom", "Cause and fix"],
           [
-            ["Where did my results go?", "Scans without explicit report flags (including every GUI scan) auto-save to the PrivacyLens data folder — see section 4.2 for the per-platform location; on an installed Windows machine that is C:\\ProgramData\\PrivacyLens. Note results belong to the account that ran the scan: under sudo they land in root’s data folder unless PRIVACYLENS_DATA_DIR is set."],
+            ["Where did my results go?", "Scans without explicit report flags (including every GUI scan) auto-save to the CybX Privacy Lens data folder — see section 4.2 for the per-platform location; on an installed Windows machine that is C:\\ProgramData\\PrivacyLens. Note results belong to the account that ran the scan: under sudo they land in root’s data folder unless PRIVACYLENS_DATA_DIR is set."],
             ["Many “unreadable” files", "The scanning account lacks permission. Run elevated / as SYSTEM (the installed scheduled task already does), or accept that those areas are out of scope. -verbose lists every unreadable path."],
             ["A folder was not scanned", "AppData, $Recycle.Bin, System Volume Information, node_modules, .Trash, and .cache are skipped by default — use -scan-all (or point a scan path directly at the folder) to include them. Otherwise check the excludes — a pattern like “Cache” prunes any folder with that name anywhere in the tree. Symbolic links and junctions are never followed."],
             ["Fewer files scanned than expected", "Binary files, files over max_size_mb, cloud-only placeholder files (see -include-cloud), and unsupported formats are counted as skipped, not scanned. Legacy .doc/.xls files are not parsed in this version."],

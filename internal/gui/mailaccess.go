@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/rdataback/privacylens/internal/buildinfo"
 	"github.com/rdataback/privacylens/internal/scanner"
 )
 
@@ -86,7 +87,7 @@ func grantTarget() (name, appPath string) {
 	exe, err := os.Executable()
 	if err == nil {
 		if i := strings.Index(exe, ".app/Contents/MacOS/"); i >= 0 {
-			return "PrivacyLens", exe[:i+len(".app")]
+			return buildinfo.Name, exe[:i+len(".app")]
 		}
 	}
 	switch os.Getenv("TERM_PROGRAM") {
@@ -101,7 +102,7 @@ func grantTarget() (name, appPath string) {
 	case "ghostty":
 		return "Ghostty", ""
 	}
-	return "the terminal app you started PrivacyLens from", ""
+	return "the terminal app you started " + buildinfo.Name + " from", ""
 }
 
 func (s *server) handleMailAccess(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +127,7 @@ func (s *server) handleOpenDiskAccess(w http.ResponseWriter, r *http.Request) {
 		if _, app := grantTarget(); app != "" {
 			reveal = filepath.Clean(app)
 		} else {
-			http.Error(w, "PrivacyLens is not running from its app bundle", http.StatusNotFound)
+			http.Error(w, buildinfo.Name+" is not running from its app bundle", http.StatusNotFound)
 			return
 		}
 	}

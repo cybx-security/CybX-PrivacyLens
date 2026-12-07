@@ -278,7 +278,7 @@ func TestUninstallEntryValues(t *testing.T) {
 	if vals["UninstallString"] != `"C:\Program Files\PrivacyLens\privacylens.exe" uninstall -pause` {
 		t.Errorf("UninstallString = %s", vals["UninstallString"])
 	}
-	if vals["DisplayName"] != toolName || vals["DisplayVersion"] != version || vals["Publisher"] != "CybX" {
+	if vals["DisplayName"] != displayName || vals["DisplayVersion"] != version || vals["Publisher"] != "CybX" {
 		t.Errorf("uninstall entry values wrong: %v", vals)
 	}
 }

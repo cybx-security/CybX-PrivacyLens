@@ -34,7 +34,7 @@ fi
 echo "release v${VERSION} -> github.com/${REPO}"
 (cd "$PKG" && rm -f SHA256SUMS.txt && shasum -a 256 ./*"${VERSION}"* | sed 's|  \./|  |' > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
-args=(--repo "$REPO" --title "PrivacyLens ${VERSION}" --target "$(git rev-parse HEAD)")
+args=(--repo "$REPO" --title "CybX Privacy Lens ${VERSION}" --target "$(git rev-parse HEAD)")
 if [ -n "$NOTES" ]; then
   args+=(--notes-file "$NOTES")
 else

@@ -26,7 +26,7 @@ func showURL(msg, url string) {
 
 func messageBox(msg string, icon uintptr) {
 	text, terr := syscall.UTF16PtrFromString(msg)
-	title, cerr := syscall.UTF16PtrFromString("PrivacyLens")
+	title, cerr := syscall.UTF16PtrFromString("CybX Privacy Lens")
 	if terr != nil || cerr != nil {
 		return
 	}

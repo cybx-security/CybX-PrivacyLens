@@ -71,7 +71,7 @@ func (p *Params) Lines() []ParamLine {
 	}
 	lines := []ParamLine{}
 	if p.Source != "" {
-		lines = append(lines, ParamLine{"Started from", map[string]string{"gui": "PrivacyLens window", "cli": "Command line"}[p.Source]})
+		lines = append(lines, ParamLine{"Started from", map[string]string{"gui": "CybX Privacy Lens window", "cli": "Command line"}[p.Source]})
 		if lines[len(lines)-1].Value == "" {
 			lines[len(lines)-1].Value = p.Source
 		}

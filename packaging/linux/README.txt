@@ -1,7 +1,7 @@
-PrivacyLens for Linux  -  version @VERSION@
-========================================
+CybX Privacy Lens for Linux  -  version @VERSION@
+=================================================
 
-PrivacyLens finds personal information (Social Security numbers, card
+CybX Privacy Lens finds personal information (Social Security numbers, card
 numbers, medical and bank details, and more) stored in files on this
 machine, and tells you exactly where it is.
 
@@ -26,4 +26,4 @@ Remove it:
 
 Scan settings, saved reports, and the findings log are kept unless you
 add -purge.
-A full manual is included: "PrivacyLens User Guide.docx".
+A full manual is included: "CybX Privacy Lens User Guide.docx".

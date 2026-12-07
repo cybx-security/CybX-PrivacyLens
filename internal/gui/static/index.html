@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PrivacyLens v__VERSION__</title>
+<title>CybX Privacy Lens v__VERSION__</title>
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --ink: #1c2733; --muted: #66727f;
@@ -106,14 +106,14 @@
 </style>
 </head>
 <body>
-<header><h1>PrivacyLens</h1><span class="sub">PII discovery scanner · version __VERSION__</span>
-  <button id="updateBtn" type="button" class="hbtn" title="Look for a newer version of PrivacyLens on GitHub" style="margin-left:auto">Check for updates</button>
-  <button id="quitBtn" type="button" class="hbtn" title="Stop PrivacyLens on this computer">Quit PrivacyLens</button>
+<header><h1>CybX Privacy Lens</h1><span class="sub">PII discovery scanner · version __VERSION__</span>
+  <button id="updateBtn" type="button" class="hbtn" title="Look for a newer version of CybX Privacy Lens on GitHub" style="margin-left:auto">Check for updates</button>
+  <button id="quitBtn" type="button" class="hbtn" title="Stop CybX Privacy Lens on this computer">Quit CybX Privacy Lens</button>
 </header>
 <div id="updateBox" class="hidden" role="status" aria-live="polite"><div class="inner" id="updateInner"></div></div>
 <div id="stopped" class="hidden" role="alert" style="background:#fdecea;border-bottom:1px solid #f5c6c1;padding:14px 32px;font-size:14px">
-  <strong id="stoppedHead">PrivacyLens is no longer running.</strong> <span id="stoppedWhy"></span>
-  <span id="stoppedTail">Reports that were saved are still on this computer. To scan again, start PrivacyLens again and close this tab.</span>
+  <strong id="stoppedHead">CybX Privacy Lens is no longer running.</strong> <span id="stoppedWhy"></span>
+  <span id="stoppedTail">Reports that were saved are still on this computer. To scan again, start CybX Privacy Lens again and close this tab.</span>
 </div>
 <main>
   <nav class="tabs" role="tablist">
@@ -322,7 +322,7 @@
   }
 
   if (!TOKEN) {
-    setStatus('This page was opened without its access link. Close this tab and start PrivacyLens again.', true);
+    setStatus('This page was opened without its access link. Close this tab and start CybX Privacy Lens again.', true);
     scanBtn.disabled = true;
   }
 
@@ -334,7 +334,7 @@
   function showStopped(why) {
     stopped = true;
     if (updating) {
-      byId('stoppedHead').textContent = 'PrivacyLens is restarting with the new version.';
+      byId('stoppedHead').textContent = 'CybX Privacy Lens is restarting with the new version.';
       byId('stoppedTail').textContent = 'It reopens in a new browser tab by itself; you can close this one.';
       why = '';
     }
@@ -358,7 +358,7 @@
   ping();
   window.addEventListener('pageshow', function (e) { if (e.persisted) { ping(); } });
   // Tell the server this page is going away, so the background server
-  // stops about a minute and a half after the last PrivacyLens tab closes
+  // stops about a minute and a half after the last CybX Privacy Lens tab closes
   // instead of lingering for the full idle timeout. keepalive lets the
   // request outlive the page (and, unlike sendBeacon, carry the token
   // header, keeping it out of the URL).
@@ -369,7 +369,7 @@
     } catch (e) { /* page is going anyway */ }
   });
   document.getElementById('quitBtn').addEventListener('click', function () {
-    if (scanController && !confirm('A scan is still running. Quit PrivacyLens and cancel it?')) { return; }
+    if (scanController && !confirm('A scan is still running. Quit CybX Privacy Lens and cancel it?')) { return; }
     fetch('/api/quit', { method: 'POST', headers: { 'X-PL-Token': TOKEN } })
       .catch(function () { /* the server closing mid-reply is success here */ })
       .then(function () { showStopped(''); });
@@ -386,7 +386,7 @@
   }
 
   // ---- Remembered form state -------------------------------------------
-  // Every change to the scan form is saved on the server (in the PrivacyLens
+  // Every change to the scan form is saved on the server (in the CybX Privacy Lens
   // data folder) and restored on the next launch, so the window opens the
   // way it was left. Not browser storage: the GUI listens on a random port
   // each launch and browsers scope their storage to the port.
@@ -452,7 +452,7 @@
 
   // ---- Outlook mailbox access -------------------------------------------
   // With "Mail scan" ticked, ask the server whether it can actually read
-  // the Outlook mailbox on this computer. macOS refuses until PrivacyLens
+  // the Outlook mailbox on this computer. macOS refuses until CybX Privacy Lens
   // has Full Disk Access, and nothing can prompt for that — so the page
   // opens the right System Settings pane and names the app to switch on.
   var mailAccessBox = byId('mailAccess');
@@ -461,22 +461,22 @@
     return '<div class="btns">' +
       '<button type="button" class="ghost" data-fda="open">Open Full Disk Access settings</button>' +
       '<button type="button" class="ghost" data-fda="check">Check again</button>' +
-      (ma && ma.app_path ? '<a href="#" data-fda="reveal">Show PrivacyLens in Finder</a>' : '') +
+      (ma && ma.app_path ? '<a href="#" data-fda="reveal">Show CybX Privacy Lens in Finder</a>' : '') +
       '</div>';
   }
   function fdaSteps(ma) {
-    var who = esc(ma.grant_to || 'PrivacyLens');
+    var who = esc(ma.grant_to || 'CybX Privacy Lens');
     var stray = ma.stray_copy
       ? '<p style="margin:8px 0 0;color:var(--high)"><strong>This window is running an old copy</strong> at ' + esc(ma.stray_copy) +
-        '. macOS grants access to one copy of an app at a time, so grant it to the installed one in Applications, then quit this copy, delete it, and open PrivacyLens from Applications.</p>'
+        '. macOS grants access to one copy of an app at a time, so grant it to the installed one in Applications, then quit this copy, delete it, and open CybX Privacy Lens from Applications.</p>'
       : '';
     return stray + '<ol>' +
       '<li>Click <strong>Open Full Disk Access settings</strong> below.</li>' +
       '<li>Turn on <strong>' + who + '</strong> in the list. If it is not listed, click <strong>+</strong>' +
-        (ma.app_path ? ', pick <strong>PrivacyLens</strong> in Applications' : ', pick <strong>' + who + '</strong>') +
+        (ma.app_path ? ', pick <strong>CybX Privacy Lens</strong> in Applications' : ', pick <strong>' + who + '</strong>') +
         ', and turn it on' + (ma.app_path ? ' (or drag it from the Finder window)' : '') + '.</li>' +
-      '<li><strong>Already listed and on, but still blocked?</strong> That happens after PrivacyLens is updated: macOS treats the new version as a new app. Select it in the list, remove it with <strong>−</strong>, then add it again with <strong>+</strong>.</li>' +
-      '<li>Quit PrivacyLens (top right), open it again from Applications, and run the mail scan.</li>' +
+      '<li><strong>Already listed and on, but still blocked?</strong> That happens after CybX Privacy Lens is updated: macOS treats the new version as a new app. Select it in the list, remove it with <strong>−</strong>, then add it again with <strong>+</strong>.</li>' +
+      '<li>Quit CybX Privacy Lens (top right), open it again from Applications, and run the mail scan.</li>' +
       '</ol>';
   }
   function showMailAccess(ma) {
@@ -489,12 +489,12 @@
     } else if (ma.needs_full_disk_access) {
       mailAccessBox.classList.add('need');
       mailAccessBox.innerHTML = '<strong>Your Outlook mailbox cannot be read yet.</strong> macOS protects Outlook for Mac\'s data ' +
-        'until PrivacyLens has <strong>Full Disk Access</strong>. Nothing leaves this Mac; the permission only lets PrivacyLens read the mailbox files.' +
+        'until CybX Privacy Lens has <strong>Full Disk Access</strong>. Nothing leaves this Mac; the permission only lets CybX Privacy Lens read the mailbox files.' +
         fdaSteps(ma) + fdaButtons(ma);
     } else if (!ma.readable) {
       mailAccessBox.classList.add('need');
       mailAccessBox.innerHTML = '<strong>Your Outlook mailbox cannot be read:</strong> permission denied on ' + esc(ma.location) +
-        '. Run PrivacyLens as a user who can read it.' + '<div class="btns"><button type="button" class="ghost" data-fda="check">Check again</button></div>';
+        '. Run CybX Privacy Lens as a user who can read it.' + '<div class="btns"><button type="button" class="ghost" data-fda="check">Check again</button></div>';
     } else {
       mailAccessBox.classList.add('ok');
       mailAccessBox.innerHTML = '<strong>Outlook mailbox found</strong> — it will be searched: <span style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px">' +
@@ -552,7 +552,7 @@
         var stray = u.stray_copy
           ? '<div style="flex-basis:100%;font-size:13px;color:var(--high)"><strong>This window is running an old copy</strong> at ' + esc(u.stray_copy) +
             (u.installed_version ? ', while version ' + esc(u.installed_version) + ' is installed in Applications' : '') +
-            '. Updates install to Applications. Quit this copy, delete it, and open PrivacyLens from Applications.</div>'
+            '. Updates install to Applications. Quit this copy, delete it, and open CybX Privacy Lens from Applications.</div>'
           : '';
         if (!u.available) {
           showUpdate('ok', '<strong>You have the latest version</strong> (' + esc(u.current) + ').' +
@@ -562,7 +562,7 @@
         }
         var how = u.manual
           ? 'It will be downloaded and verified; a short terminal command finishes the install.'
-          : 'Installing takes about a minute and asks for your ' + (navigator.platform.indexOf('Win') === 0 ? 'permission' : 'password') + '. PrivacyLens reopens by itself when it is done.';
+          : 'Installing takes about a minute and asks for your ' + (navigator.platform.indexOf('Win') === 0 ? 'permission' : 'password') + '. CybX Privacy Lens reopens by itself when it is done.';
         showUpdate('', '<strong>Version ' + esc(u.latest) + ' is available</strong> — you have ' + esc(u.current) + '.' +
           (u.published_at ? ' Released ' + fmtWhen(u.published_at) + '.' : '') +
           (u.size ? ' Download: ' + fmtMB(u.size) + '.' : '') +
@@ -620,7 +620,7 @@
       })
       .catch(function (err) { renderUpdateStatus({ phase: 'error', error: err.message }); });
   }
-  updateBtn.dataset.version = document.title.replace(/^PrivacyLens v/, '');
+  updateBtn.dataset.version = document.title.replace(/^CybX Privacy Lens v/, '');
   updateBtn.addEventListener('click', checkForUpdates);
   updateBox.addEventListener('click', function (ev) {
     var t = ev.target;
@@ -824,7 +824,7 @@
     if (rep.settings && rep.settings.length) {
       rows += rep.settings.map(function (l) { return '<dt>' + esc(l.label) + '</dt><dd>' + esc(l.value) + '</dd>'; }).join('');
     } else {
-      rows += '<dt>Other settings</dt><dd>Not recorded — this scan was saved by an older version of PrivacyLens.</dd>';
+      rows += '<dt>Other settings</dt><dd>Not recorded — this scan was saved by an older version of CybX Privacy Lens.</dd>';
     }
     if (s.mail_roots && s.mail_roots.length) {
       rows += '<dt>Also searched</dt><dd class="mono">' + s.mail_roots.map(esc).join('<br>') + '</dd>';
@@ -948,7 +948,7 @@
     var docFiles = (rep.stats && rep.stats.unreadable_doc_files) || [];
     if (docFiles.length) {
       notices.push('<strong>' + docFiles.length +
-        ' document(s) were NOT searched</strong> — they are in formats PrivacyLens cannot open (old-style .doc/.xls/.ppt, Outlook .msg, OpenDocument). Re-save them as .docx, .xlsx, or PDF to include them:' +
+        ' document(s) were NOT searched</strong> — they are in formats CybX Privacy Lens cannot open (old-style .doc/.xls/.ppt, Outlook .msg, OpenDocument). Re-save them as .docx, .xlsx, or PDF to include them:' +
         '<ul style="margin:8px 0 0;padding-left:20px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px">' +
         docFiles.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>');
     }

@@ -107,7 +107,7 @@ func reusable(st serverState, version string) bool {
 func launch() error {
 	state, err := stateFile()
 	if err != nil {
-		return fmt.Errorf("locating the PrivacyLens data folder: %w", err)
+		return fmt.Errorf("locating the CybX Privacy Lens data folder: %w", err)
 	}
 	st, ok := readState(state)
 	if !ok || !reusable(st, buildinfo.Version) {
@@ -116,9 +116,9 @@ func launch() error {
 		}
 	}
 	// For someone who started the launcher from a terminal.
-	fmt.Printf("%s is running at:\n\n  %s\n", buildinfo.Tool, st.URL)
+	fmt.Printf("%s is running at:\n\n  %s\n", buildinfo.Name, st.URL)
 	if err := openPage(st.URL); err != nil {
-		showURL("PrivacyLens is running, but your web browser could not be opened automatically ("+err.Error()+"). Copy this address into your browser:", st.URL)
+		showURL(buildinfo.Name+" is running, but your web browser could not be opened automatically ("+err.Error()+"). Copy this address into your browser:", st.URL)
 	}
 	return nil
 }
@@ -165,7 +165,7 @@ func startServer(state string) (string, error) {
 	cmd.Stdout, cmd.Stderr = logf, logf
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
-		return "", fmt.Errorf("starting the PrivacyLens server: %w", err)
+		return "", fmt.Errorf("starting the CybX Privacy Lens server: %w", err)
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()

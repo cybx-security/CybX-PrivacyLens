@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rdataback/privacylens/internal/buildinfo"
 	"github.com/rdataback/privacylens/internal/detect"
 	"github.com/rdataback/privacylens/internal/scanner"
 )
@@ -272,7 +273,7 @@ func (r *Report) filesWithFindings() int {
 // PrintConsole writes the human-readable summary and findings list.
 func PrintConsole(w io.Writer, r *Report, verbose bool) {
 	out := r.ForOutput()
-	fmt.Fprintf(w, "\n%s v%s — PII scan report\n", r.Tool, r.Version)
+	fmt.Fprintf(w, "\n%s v%s — PII scan report\n", r.ProductName(), r.Version)
 	fmt.Fprintf(w, "Scanned %d files in %s (%d skipped, %d need OCR, %d unreadable)\n",
 		r.Stats.FilesScanned, r.Duration, r.Stats.FilesSkipped, r.Stats.FilesNeedOCR, r.Stats.FilesErrored)
 	if n := r.Stats.FilesOCR; n > 0 {
@@ -285,7 +286,7 @@ func PrintConsole(w io.Writer, r *Report, verbose bool) {
 		fmt.Fprintf(w, "Outlook mail stores NOT searched: %d (.pst/.ost; run privacylens -mail to scan mailboxes)\n", n)
 	}
 	if n := r.Stats.FilesDocs; n > 0 {
-		fmt.Fprintf(w, "Documents NOT searched: %d in formats PrivacyLens cannot open (old .doc/.xls/.ppt, .msg, OpenDocument…); re-save as .docx/.xlsx/.pdf to scan them (-verbose lists them)\n", n)
+		fmt.Fprintf(w, "Documents NOT searched: %d in formats CybX Privacy Lens cannot open (old .doc/.xls/.ppt, .msg, OpenDocument…); re-save as .docx/.xlsx/.pdf to scan them (-verbose lists them)\n", n)
 	}
 	fmt.Fprintf(w, "Findings: %d across %d files\n", len(r.Findings), r.filesWithFindings())
 	if n := r.Stats.AttachmentsScanned; n > 0 {
@@ -373,3 +374,8 @@ func PrintConsole(w io.Writer, r *Report, verbose bool) {
 		}
 	}
 }
+
+// ProductName is the name report headings show. Tool stays the machine
+// identifier ("PrivacyLens") that SIEM rules and saved-report readers key
+// on.
+func (r *Report) ProductName() string { return buildinfo.Name }

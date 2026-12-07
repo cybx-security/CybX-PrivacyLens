@@ -861,7 +861,7 @@ func (st *Stats) warn(msg string) {
 func mailAccessWarning(p string) string {
 	if runtime.GOOS == "darwin" {
 		return fmt.Sprintf("Your Outlook mailbox was NOT searched: macOS blocked access to Outlook for Mac's data (%s). "+
-			"Give PrivacyLens Full Disk Access — System Settings → Privacy & Security → Full Disk Access — adding PrivacyLens.app "+
+			"Give CybX Privacy Lens Full Disk Access — System Settings → Privacy & Security → Full Disk Access — adding CybX Privacy Lens.app "+
 			"(or, if you run privacylens from a terminal, that terminal app), then run the mail scan again.", p)
 	}
 	return fmt.Sprintf("Your Outlook mailbox was NOT searched: permission denied reading %s. Run the mail scan as a user who can read it.", p)

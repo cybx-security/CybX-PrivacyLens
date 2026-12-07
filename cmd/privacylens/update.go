@@ -35,7 +35,7 @@ func runUpdate(args []string) int {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return exitError
 	}
-	fmt.Printf("%s v%s installed; newest release is v%s (%s)\n", toolName, version, rel.Version, rel.PublishedAt.Format("Jan 2, 2006"))
+	fmt.Printf("%s v%s installed; newest release is v%s (%s)\n", displayName, version, rel.Version, rel.PublishedAt.Format("Jan 2, 2006"))
 	if !newer {
 		fmt.Println("You have the latest version.")
 		return exitClean
@@ -67,7 +67,8 @@ func runUpdate(args []string) int {
 			return exitClean
 		}
 	}
-	dir, err := os.MkdirTemp("", "privacylens-update-")
+	update.RemoveOldDownloads()
+	dir, err := os.MkdirTemp("", update.DownloadDirPrefix)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return exitError

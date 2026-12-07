@@ -28,6 +28,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/rdataback/privacylens/internal/buildinfo"
 	"github.com/rdataback/privacylens/internal/detect"
 	"github.com/rdataback/privacylens/internal/extract"
 	"github.com/rdataback/privacylens/internal/paths"
@@ -142,7 +143,7 @@ func Run(opts Options) error {
 		return fmt.Errorf("refusing non-loopback GUI address %s", ln.Addr())
 	}
 	url := fmt.Sprintf("http://%s/?token=%s", ln.Addr(), s.token)
-	fmt.Printf("%s GUI running at:\n\n  %s\n\nPress Ctrl+C (or use Quit on the page) to stop.\n", opts.Tool, url)
+	fmt.Printf("%s GUI running at:\n\n  %s\n\nPress Ctrl+C (or use Quit on the page) to stop.\n", buildinfo.Name, url)
 	if opts.OnListen != nil {
 		opts.OnListen(url)
 	}

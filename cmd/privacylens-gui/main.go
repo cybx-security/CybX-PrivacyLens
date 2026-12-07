@@ -34,7 +34,7 @@ func main() {
 		os.Exit(serve())
 	}
 	if err := launch(); err != nil {
-		alert(fmt.Sprintf("PrivacyLens could not start: %v", err))
+		alert(fmt.Sprintf("%s could not start: %v", buildinfo.Name, err))
 		os.Exit(1)
 	}
 }
@@ -45,7 +45,7 @@ func serve() int {
 	extract.EnablePDFIsolation()
 	state, err := stateFile()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "locating the PrivacyLens data folder: %v\n", err)
+		fmt.Fprintf(os.Stderr, "locating the CybX Privacy Lens data folder: %v\n", err)
 		return 1
 	}
 	pid := os.Getpid()

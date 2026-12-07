@@ -49,7 +49,7 @@ if [ -n "${JSIGN_ARGS:-}" ]; then
     echo "signing $exe"
     # JSIGN_ARGS is deliberately unquoted: it holds several options.
     # shellcheck disable=SC2086
-    jsign $JSIGN_ARGS --name "PrivacyLens" ${PUBLISHER_URL:+--url "$PUBLISHER_URL"} \
+    jsign $JSIGN_ARGS --name "CybX Privacy Lens" ${PUBLISHER_URL:+--url "$PUBLISHER_URL"} \
       --tsaurl "$TIMESTAMP_URL" --tsmode RFC3161 --replace "$exe"
   done
 elif [ -n "${PFX_FILE:-}" ]; then
@@ -60,7 +60,7 @@ elif [ -n "${PFX_FILE:-}" ]; then
     echo "signing $exe"
     osslsigncode sign \
       -pkcs12 "$PFX_FILE" -pass "$PFX_PASS" \
-      -n "PrivacyLens" ${PUBLISHER_URL:+-i "$PUBLISHER_URL"} \
+      -n "CybX Privacy Lens" ${PUBLISHER_URL:+-i "$PUBLISHER_URL"} \
       -t "$TIMESTAMP_URL" \
       -in "$exe" -out "${exe%.exe}-signed.exe"
     osslsigncode verify "${exe%.exe}-signed.exe" || true

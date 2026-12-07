@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rdataback/privacylens/internal/buildinfo"
 	"github.com/rdataback/privacylens/internal/paths"
 	"github.com/rdataback/privacylens/internal/report"
 )
@@ -133,7 +134,7 @@ func summarizeReport(dir, name string) (historyEntry, error) {
 		return historyEntry{}, err
 	}
 	if head.GeneratedAt.IsZero() {
-		return historyEntry{}, errors.New("not a PrivacyLens report")
+		return historyEntry{}, errors.New("not a " + buildinfo.Name + " report")
 	}
 	e := historyEntry{
 		Name: name, GeneratedAt: head.GeneratedAt, Version: head.Version,

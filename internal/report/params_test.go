@@ -17,7 +17,7 @@ func TestHTMLReportShowsScanSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := buf.String()
-	for _, want := range []string{"Scan settings", "*.bak, node_modules", "Medium and above", "50 GB", "SSN, Credit Card", "Outlook mailboxes", "PrivacyLens window", "/data"} {
+	for _, want := range []string{"Scan settings", "*.bak, node_modules", "Medium and above", "50 GB", "SSN, Credit Card", "Outlook mailboxes", "CybX Privacy Lens window", "/data"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("HTML report missing %q", want)
 		}

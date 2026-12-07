@@ -113,7 +113,7 @@ func scheduleRegistered() bool {
 
 func runStatus(args []string) int {
 	if len(args) > 0 {
-		fmt.Fprintln(os.Stderr, "Usage:\n  privacylens status\n\nShows whether PrivacyLens is installed, scheduled, and reporting on this computer.")
+		fmt.Fprintln(os.Stderr, "Usage:\n  privacylens status\n\nShows whether CybX Privacy Lens is installed, scheduled, and reporting on this computer.")
 		return exitError
 	}
 	return status(resolveInstallPaths(), os.Stdout)
@@ -131,7 +131,7 @@ func status(p installPaths, w io.Writer) int {
 	}
 	info := func(label, detail string) { fmt.Fprintf(w, "  --   %-14s %s\n", label, detail) }
 
-	fmt.Fprintf(w, "%s %s - status of this computer\n\n", toolName, version)
+	fmt.Fprintf(w, "%s %s - status of this computer\n\n", displayName, version)
 
 	if _, err := os.Stat(p.binPath); err != nil {
 		row(false, "Program", "not installed at "+p.binPath+" - run: privacylens install")

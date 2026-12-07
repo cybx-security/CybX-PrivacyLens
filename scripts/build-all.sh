@@ -3,6 +3,7 @@
 #
 #   dist/privacylens-<os>-<arch>[.exe]      the CLI for every platform
 #   dist/privacylens-gui-*, PrivacyLens-*.app   the double-click GUI launcher
+#                                           (packaged as "CybX Privacy Lens.app")
 #   dist/packages/                          what gets handed to customers:
 #       PrivacyLens-Setup-<ver>.exe         Windows setup wizard (x64 + ARM64)
 #       PrivacyLens-<ver>.pkg               macOS installer (Apple + Intel)
@@ -27,6 +28,10 @@ mkdir -p dist
 SIGN="${SIGN:-0}"
 ICON_DIR="$PWD/packaging/icon"
 GUIDE="$PWD/docs/PrivacyLens-User-Guide.docx"
+# The product name customers see. Release file names (PrivacyLens-<ver>...)
+# stay as they are: installed copies find updates by those names.
+PRODUCT="CybX Privacy Lens"
+APP_NAME="${PRODUCT}.app"
 
 # winres <cmd-dir> <original-filename>: generate the Windows resource
 # objects (icon, version info, manifest) that `go build` links into the
@@ -36,7 +41,7 @@ winres() {
   local tmp
   tmp=$(mktemp -d)
   cp "${ICON_DIR}/icon-256.png" "$tmp/icon.png" # go-winres resolves paths beside the json
-  sed -e "s|@ICON@|icon.png|" -e "s|@DESC@|PrivacyLens|g" \
+  sed -e "s|@ICON@|icon.png|" -e "s|@DESC@|CybX Privacy Lens|g" \
       -e "s|@FILE@|$2|g" -e "s|@VERSION@|${VERSION}|g" \
       packaging/windows/winres.json > "$tmp/winres.json"
   rm -f "$1"/rsrc_windows_*.syso
@@ -152,7 +157,7 @@ stage() {
   local dir="$PKG/$1"
   mkdir -p "$dir"
   find packaging/"$2" -maxdepth 1 -type f \( -name '*.cmd' -o -name '*.command' -o -name '*.sh' -o -name '*.txt' \) -exec cp -p {} "$dir"/ \;
-  cp "$GUIDE" "$dir/PrivacyLens User Guide.docx"
+  cp "$GUIDE" "$dir/${PRODUCT} User Guide.docx"
   for f in "$dir"/*.txt; do
     sed "s/@VERSION@/${VERSION}/g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
   done
@@ -170,7 +175,7 @@ for arch in amd64 arm64; do
   name="PrivacyLens-${VERSION}-macos-${arch}"
   dir=$(stage "$name" macos)
   cp dist/privacylens-darwin-${arch} "$dir/privacylens"
-  cp -R "dist/PrivacyLens-${arch}.app" "$dir/PrivacyLens.app"
+  cp -R "dist/PrivacyLens-${arch}.app" "$dir/${APP_NAME}"
   (cd "$PKG" && zip -qry "${name}.zip" "$name")
   rm -rf "$dir"
 done
@@ -227,18 +232,18 @@ if [ "$(uname)" = "Darwin" ] && command -v pkgbuild >/dev/null && [ -x /usr/bin/
   chmod 755 "$root/usr/local/bin/privacylens"
   /usr/bin/lipo -create "dist/PrivacyLens-arm64.app/Contents/MacOS/PrivacyLens" \
     "dist/PrivacyLens-amd64.app/Contents/MacOS/PrivacyLens" -output "$tmp/PrivacyLens"
-  make_app "$root/Applications/PrivacyLens.app" "$tmp/PrivacyLens"
+  make_app "$root/Applications/${APP_NAME}" "$tmp/PrivacyLens"
   if [ "$SIGN" = "1" ] && [ -n "${SIGN_IDENTITY:-}" ]; then
     # lipo produced new files, so they are signed here rather than reusing
     # the per-architecture signatures.
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$root/usr/local/bin/privacylens"
-    codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$root/Applications/PrivacyLens.app"
+    codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$root/Applications/${APP_NAME}"
   else
     # Same ad-hoc seal as the per-architecture programs above; without it
     # the installed bundle fails verification ("invalid resource directory").
     codesign --force --sign - --identifier com.cybx.privacylens "$root/usr/local/bin/privacylens"
-    codesign --force --deep --sign - --identifier com.cybx.privacylens.gui "$root/Applications/PrivacyLens.app"
-    codesign --verify --deep --strict "$root/Applications/PrivacyLens.app"
+    codesign --force --deep --sign - --identifier com.cybx.privacylens.gui "$root/Applications/${APP_NAME}"
+    codesign --verify --deep --strict "$root/Applications/${APP_NAME}"
   fi
 
   # Installer would otherwise "relocate" the app onto any other copy of the
@@ -291,6 +296,11 @@ if [ "$(uname)" = "Darwin" ] && command -v pkgbuild >/dev/null && [ -x /usr/bin/
 else
   echo "note: not on macOS - skipping the .pkg installer"
 fi
+
+# The per-architecture app bundles were only inputs to the packages above.
+# Left in dist/, macOS lists them in Launchpad and Spotlight beside the
+# installed app, as extra and soon outdated copies of it.
+rm -rf dist/PrivacyLens-*.app
 
 echo
 echo "Done. Binaries in dist/, customer-ready packages in ${PKG}/:"

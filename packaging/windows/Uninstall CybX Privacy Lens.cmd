@@ -1,8 +1,8 @@
 @echo off
-rem Double-click uninstaller for PrivacyLens (the same thing as
-rem Settings > Apps > Installed apps > PrivacyLens > Uninstall).
+rem Double-click uninstaller for CybX Privacy Lens (the same thing as
+rem Settings > Apps > Installed apps > CybX Privacy Lens > Uninstall).
 setlocal
-title PrivacyLens Uninstall
+title CybX Privacy Lens Uninstall
 set "INSTALLED=%ProgramFiles%\PrivacyLens\privacylens.exe"
 if exist "%INSTALLED%" (
   "%INSTALLED%" uninstall -pause
@@ -10,7 +10,7 @@ if exist "%INSTALLED%" (
   "%~dp0privacylens.exe" uninstall -pause
 ) else (
   echo.
-  echo   PrivacyLens does not appear to be installed on this computer.
+  echo   CybX Privacy Lens does not appear to be installed on this computer.
   echo.
   pause
 )

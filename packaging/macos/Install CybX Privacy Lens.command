@@ -1,9 +1,9 @@
 #!/bin/bash
-# Double-click installer for PrivacyLens on macOS. Opens in Terminal and
+# Double-click installer for CybX Privacy Lens on macOS. Opens in Terminal and
 # runs "privacylens install", which needs an administrator password.
 cd "$(dirname "$0")" || exit 1
 clear
-echo "PrivacyLens Setup"
+echo "CybX Privacy Lens Setup"
 echo "================="
 echo
 if [ ! -x ./privacylens ]; then
@@ -13,7 +13,7 @@ if [ ! -x ./privacylens ]; then
   read -n 1 -s -r -p "Press any key to close this window."
   exit 1
 fi
-# Downloads are quarantined by macOS; clear that for PrivacyLens's own
+# Downloads are quarantined by macOS; clear that for CybX Privacy Lens's own
 # files so the installer and the app can start.
 xattr -dr com.apple.quarantine . 2>/dev/null
 echo "Installing for every user of this Mac needs an administrator password."
