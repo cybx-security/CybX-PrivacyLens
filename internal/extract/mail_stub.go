@@ -7,9 +7,12 @@
 // Mac message files need no go-pst and read fine on every architecture.
 package extract
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // walkPSTStore is unavailable on 32-bit builds.
-func walkPSTStore(path string, fn func(MailItem)) error {
+func walkPSTStore(ctx context.Context, path string, fn func(MailItem)) error {
 	return errors.New("Outlook mail scanning is not supported on 32-bit builds of PrivacyLens; run the scan from a 64-bit machine")
 }

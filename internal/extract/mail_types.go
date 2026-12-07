@@ -7,6 +7,7 @@
 package extract
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,10 +101,21 @@ type MailItem struct {
 // read so far, and the first error encountered is returned at the end for
 // the caller to decide whether partial coverage is worth reporting.
 func WalkMailStore(path string, fn func(MailItem)) error {
+	return WalkMailStoreContext(context.Background(), path, fn)
+}
+
+// WalkMailStoreContext is WalkMailStore that stops between items once ctx
+// is cancelled, returning ctx.Err(). A multi-gigabyte mailbox takes hours;
+// without this a cancelled scan (or a closed GUI tab) would keep reading it
+// to the end, holding the process and its memory the whole time.
+func WalkMailStoreContext(ctx context.Context, path string, fn func(MailItem)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if IsMessageSource(path) {
 		return walkMessageSource(path, fn)
 	}
-	return walkPSTStore(path, fn)
+	return walkPSTStore(ctx, path, fn)
 }
 
 // ReadMailStore collects every item of a mail store. Attachments are not

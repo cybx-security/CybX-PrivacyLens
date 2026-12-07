@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"math/rand"
@@ -293,7 +294,7 @@ func TestMailOnlyScan(t *testing.T) {
 			{Folder: "Sent", Subject: "card", Index: 1, Text: "card 4111 1111 1111 1111"},
 		}, errFakeCorrupt
 	}
-	stub := func(path string, fn func(extract.MailItem)) error {
+	stub := func(_ context.Context, path string, fn func(extract.MailItem)) error {
 		if extract.IsMessageSource(path) {
 			return extract.WalkMailStore(path, fn)
 		}
@@ -810,7 +811,7 @@ func TestMailKeywords(t *testing.T) {
 	writeFile(t, store, "not a real store")
 	att := filepath.Join(t.TempDir(), "terms.txt")
 	writeFile(t, att, "line one\nsee Project Falcon terms\n")
-	stub := func(path string, fn func(extract.MailItem)) error {
+	stub := func(_ context.Context, path string, fn func(extract.MailItem)) error {
 		fn(extract.MailItem{Folder: "Inbox", Subject: "Falcon update", Index: 4, From: "a@b.com",
 			Text:        "Subject: Falcon update\n\nthe PROJECT FALCON schedule slipped",
 			Attachments: []extract.MailAttachment{{Name: "terms.txt", Path: att}}})
@@ -838,5 +839,41 @@ func TestMailKeywords(t *testing.T) {
 	}
 	if attF.Attachment != "terms.txt" || attF.Line != 2 || attF.FileName != "terms.txt" || attF.Match != "Project Falcon" {
 		t.Errorf("attachment keyword finding wrong: %+v", attF)
+	}
+}
+
+// Cancelling a mail scan stops it between messages and between an item's
+// attachments: a closed GUI tab must not leave the scan reading a
+// multi-gigabyte mailbox to the end.
+func TestMailScanStopsOnCancel(t *testing.T) {
+	noOutlookLocations(t)
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "archive.pst"), "not a real store")
+	att := filepath.Join(t.TempDir(), "a.txt")
+	writeFile(t, att, "ssn 123-45-6789\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	delivered := 0
+	stub := func(ctx context.Context, path string, fn func(extract.MailItem)) error {
+		for i := 1; i <= 1000; i++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			delivered++
+			if i == 3 {
+				cancel() // the tab closes while message 3 is being scanned
+			}
+			fn(extract.MailItem{Folder: "Inbox", Index: i, Text: "ssn 123-45-6789",
+				Attachments: []extract.MailAttachment{{Name: "a.txt", Path: att}}})
+		}
+		return nil
+	}
+	_, _, err := ScanContext(ctx, []string{root}, Options{
+		MaxSizeBytes: 1 << 20, Workers: 1, MailOnly: true, mailWalk: stub,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if delivered != 3 {
+		t.Errorf("walk delivered %d messages after cancel at 3", delivered)
 	}
 }

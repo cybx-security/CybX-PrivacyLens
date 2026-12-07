@@ -18,11 +18,14 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/rdataback/privacylens/internal/detect"
@@ -68,8 +71,13 @@ type server struct {
 	// comparing wall-clock times means a laptop waking from sleep is not
 	// mistaken for a long silence.
 	idleTicks atomic.Int32
-	stopOnce  sync.Once
-	stop      chan struct{} // closed to shut the server down
+	// closing is set when a page reports it is going away (tab closed,
+	// browser quit) and cleared by any later request — a reload, or
+	// another PrivacyLens tab still open. While set, the idle watchdog
+	// stops the server after closeGrace instead of the full IdleExit.
+	closing  atomic.Bool
+	stopOnce sync.Once
+	stop     chan struct{} // closed to shut the server down
 
 	mu   sync.Mutex
 	last *report.Report // most recent scan, for report downloads
@@ -122,6 +130,7 @@ func Run(opts Options) error {
 	mux.HandleFunc("/api/mailaccess/settings", s.auth(s.handleOpenDiskAccess))
 	mux.HandleFunc("/api/ping", s.auth(s.handlePing))
 	mux.HandleFunc("/api/quit", s.auth(s.handleQuit))
+	mux.HandleFunc("/api/closing", s.auth(s.handleClosing))
 
 	ln, err := net.Listen("tcp", opts.Addr)
 	if err != nil {
@@ -152,7 +161,24 @@ func Run(opts Options) error {
 	if opts.IdleExit > 0 {
 		go s.watchIdle(opts.IdleExit, idleTick)
 	}
+	// Ctrl+C, logout, or a kill goes through the same orderly stop as Quit,
+	// so a scan in flight is cancelled and cleans up (helper processes,
+	// extracted mail attachments) instead of the process just vanishing.
+	// A second signal falls back to the default: exit at once.
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer signal.Stop(sigs)
 	go func() {
+		select {
+		case <-sigs:
+			signal.Stop(sigs)
+			s.shutdown()
+		case <-s.stop:
+		}
+	}()
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
 		<-s.stop
 		// Give the reply to /api/quit a moment to flush, then close for
 		// real: Close (unlike Shutdown) also cancels a scan in flight.
@@ -161,14 +187,48 @@ func Run(opts Options) error {
 		srv.Shutdown(ctx)
 		srv.Close()
 	}()
-	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return err
+	serveErr := srv.Serve(ln)
+	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+		return serveErr
 	}
+	s.drainScan(closed, scanDrainTimeout)
 	return nil
 }
 
+// scanDrainTimeout bounds how long a stopping server waits for a cancelled
+// scan to wind down.
+const scanDrainTimeout = 15 * time.Second
+
+// drainScan waits (up to limit) for the connections to be closed and for a
+// scan in flight to return. Serve returns the moment the listener closes,
+// but the scan handler only notices its cancelled request afterwards;
+// exiting before it returns would skip its cleanup — orphaning a PDF or
+// OCR helper process, and leaving an email's extracted attachments in the
+// temp folder. Scans hold s.mu for their whole run, so getting it means
+// none is left.
+func (s *server) drainScan(closed <-chan struct{}, limit time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		<-closed
+		s.mu.Lock()
+		s.mu.Unlock()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(limit):
+		fmt.Fprintf(os.Stderr, "a cancelled scan did not stop within %s; exiting anyway\n", limit)
+	}
+}
+
 // idleTick is how often the idle watchdog checks for page contact.
-const idleTick = 30 * time.Second
+const idleTick = 15 * time.Second
+
+// closeGrace is how long the server lingers after a page reported closing
+// with no further contact. Long enough for a reload, or for another open
+// PrivacyLens tab whose timers the browser throttles to once a minute, to
+// check in and cancel the stop.
+var closeGrace = 90 * time.Second // a var so tests can shorten it
 
 // watchIdle stops the server after limit has passed with no authenticated
 // request and no scan running. An open page pings every few seconds (once
@@ -190,7 +250,8 @@ func (s *server) watchIdle(limit, tick time.Duration) {
 			s.idleTicks.Store(0)
 			continue
 		}
-		if time.Duration(s.idleTicks.Add(1))*tick >= limit {
+		idle := time.Duration(s.idleTicks.Add(1)) * tick
+		if idle >= limit || (s.closing.Load() && idle >= min(closeGrace, limit)) {
 			s.shutdown()
 			return
 		}
@@ -203,6 +264,18 @@ func (s *server) shutdown() {
 
 // handlePing is the page's heartbeat; auth() already recorded the contact.
 func (s *server) handlePing(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleClosing is sent by a page as it goes away (pagehide). It does not
+// stop anything by itself: the idle watchdog stops the server once
+// closeGrace passes without any page making contact again.
+func (s *server) handleClosing(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST required", http.StatusMethodNotAllowed)
+		return
+	}
+	s.closing.Store(true)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -273,6 +346,7 @@ func (s *server) auth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		s.idleTicks.Store(0)
+		s.closing.Store(false) // a page is still here (handleClosing sets it again)
 		next(w, r)
 	}
 }
@@ -358,6 +432,11 @@ func (s *server) handleScan(w http.ResponseWriter, r *http.Request) {
 	// single-operator tool.
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// A scan's working memory (extracted text, findings) is garbage once it
+	// returns, but Go hands freed memory back to the OS only gradually, so
+	// the process would keep looking as big as its peak for many minutes.
+	// Give it back now. s.last (the report kept for downloads) stays.
+	defer func() { go debug.FreeOSMemory() }()
 
 	// Reset progress only after winning s.mu, so a queued scan can't stomp
 	// on the counters of one already running.

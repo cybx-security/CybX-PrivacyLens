@@ -9,6 +9,7 @@
 package extract
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -32,7 +33,7 @@ func init() {
 
 // walkPSTStore delivers every item of a .pst/.ost file to fn (see
 // WalkMailStore for the partial-result contract).
-func walkPSTStore(path string, fn func(MailItem)) (err error) {
+func walkPSTStore(ctx context.Context, path string, fn func(MailItem)) (err error) {
 	// go-pst parses attacker-controllable binary structures; a malformed
 	// store must degrade to a per-file error, never take down the scan.
 	defer func() {
@@ -59,6 +60,9 @@ func walkPSTStore(path string, fn func(MailItem)) (err error) {
 		}
 	}
 	walkErr := pstFile.WalkFolders(func(folder *pst.Folder) error {
+		if err := ctx.Err(); err != nil {
+			return err // stop walking: the scan was cancelled
+		}
 		it, err := folder.GetMessageIterator()
 		if eris.Is(err, pst.ErrMessagesNotFound) {
 			return nil
@@ -68,7 +72,7 @@ func walkPSTStore(path string, fn func(MailItem)) (err error) {
 			return nil // a bad folder must not abort its siblings
 		}
 		index := 0
-		for it.Next() {
+		for ctx.Err() == nil && it.Next() {
 			index++
 			m := it.Value()
 			subject, from, date, text := itemText(m)
@@ -89,6 +93,9 @@ func walkPSTStore(path string, fn func(MailItem)) (err error) {
 		}
 		return nil
 	})
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	keep(walkErr)
 	return firstErr
 }

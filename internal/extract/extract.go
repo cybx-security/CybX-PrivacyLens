@@ -4,6 +4,7 @@ package extract
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -78,6 +79,14 @@ var skipExts = map[string]bool{
 // text should be scanned, the file skipped, or the file flagged as needing
 // OCR (a document with no text layer).
 func FromFile(path string) (text string, status Status, err error) {
+	return FromFileContext(context.Background(), path)
+}
+
+// FromFileContext is FromFile tied to ctx: cancelling it kills a PDF
+// extraction child or OCR tool in flight (instead of leaving it running to
+// its own timeout, possibly after the scan and even the process are gone)
+// and returns ctx.Err().
+func FromFileContext(ctx context.Context, path string) (text string, status Status, err error) {
 	ext := strings.ToLower(filepath.Ext(path))
 	switch ext {
 	case ".docx":
@@ -90,13 +99,13 @@ func FromFile(path string) (text string, status Status, err error) {
 		text, err = pptxText(path)
 		return text, StatusOK, err
 	case ".pdf":
-		text, err = pdfText(path)
+		text, err = pdfText(ctx, path)
 		if err != nil {
 			return "", StatusOK, err
 		}
 		if lacksTextLayer(text) {
 			if imgOK, pdfOK := ocrReady(); imgOK && pdfOK {
-				t, oerr := ocrPDF(path)
+				t, oerr := ocrPDF(ctx, path)
 				if oerr != nil {
 					return "", StatusOK, oerr
 				}
@@ -116,7 +125,7 @@ func FromFile(path string) (text string, status Status, err error) {
 		if imgOK, _ := ocrReady(); !imgOK {
 			return "", StatusNeedsOCR, nil
 		}
-		text, err := ocrImage(path)
+		text, err := ocrImage(ctx, path)
 		if err != nil {
 			return "", StatusOK, err
 		}

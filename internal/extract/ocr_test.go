@@ -1,6 +1,8 @@
 package extract
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -228,4 +230,32 @@ func TestFindExecUnder(t *testing.T) {
 			t.Errorf("beyond depth cap: got %q, want empty", got)
 		}
 	})
+}
+
+// A scan already cancelled never starts an extraction.
+func TestFromFileContextCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	pdf := filepath.Join(t.TempDir(), "doc.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.4"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := FromFileContext(ctx, pdf); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+}
+
+// A cancelled mail walk delivers nothing more.
+func TestWalkMailStoreContextCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	msg := filepath.Join(t.TempDir(), "m.olk15MsgSource")
+	if err := os.WriteFile(msg, []byte("Subject: x\r\n\r\nssn 123-45-6789\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	err := WalkMailStoreContext(ctx, msg, func(MailItem) { called = true })
+	if !errors.Is(err, context.Canceled) || called {
+		t.Fatalf("err = %v, called = %v", err, called)
+	}
 }

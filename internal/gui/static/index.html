@@ -352,6 +352,22 @@
     });
   }
   setInterval(ping, 20000);
+  // Check in as soon as the page shows (first load, reload, or back from
+  // the browser's page cache): that cancels a stop a previous page's
+  // pagehide asked for.
+  ping();
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { ping(); } });
+  // Tell the server this page is going away, so the background server
+  // stops about a minute and a half after the last PrivacyLens tab closes
+  // instead of lingering for the full idle timeout. keepalive lets the
+  // request outlive the page (and, unlike sendBeacon, carry the token
+  // header, keeping it out of the URL).
+  window.addEventListener('pagehide', function () {
+    if (stopped || !TOKEN) { return; }
+    try {
+      fetch('/api/closing', { method: 'POST', keepalive: true, headers: { 'X-PL-Token': TOKEN } }).catch(function () {});
+    } catch (e) { /* page is going anyway */ }
+  });
   document.getElementById('quitBtn').addEventListener('click', function () {
     if (scanController && !confirm('A scan is still running. Quit PrivacyLens and cancel it?')) { return; }
     fetch('/api/quit', { method: 'POST', headers: { 'X-PL-Token': TOKEN } })

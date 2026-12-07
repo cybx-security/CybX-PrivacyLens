@@ -87,7 +87,7 @@ type Options struct {
 
 	// mailWalk iterates a mail store; tests stub it. Nil means the real
 	// extract.ReadMailStore.
-	mailWalk func(string, func(extract.MailItem)) error
+	mailWalk func(context.Context, string, func(extract.MailItem)) error
 
 	// OnFindings, if set, receives each file's findings as soon as that file
 	// has been scanned, letting callers stream results (e.g. to a log a SIEM
@@ -576,9 +576,9 @@ func scanFileContext(ctx context.Context, path string, opts Options, selfExe os.
 		if !opts.MailOnly {
 			return fileResult{path: path, mailStore: true}
 		}
-		return scanMailStore(path, opts)
+		return scanMailStore(ctx, path, opts)
 	}
-	text, status, err := extract.FromFile(path)
+	text, status, err := extract.FromFileContext(ctx, path)
 	if err != nil {
 		return fileResult{path: path, err: err}
 	}
@@ -873,20 +873,23 @@ func mailAccessWarning(p string) string {
 // message by message. Findings carry the Outlook folder and subject, with
 // Line holding the item's position in its folder. A partially corrupt
 // store keeps its readable findings; the problem lands in Stats.Errors.
-func scanMailStore(path string, opts Options) fileResult {
+func scanMailStore(ctx context.Context, path string, opts Options) fileResult {
 	walk := opts.mailWalk
 	if walk == nil {
-		walk = extract.WalkMailStore
+		walk = extract.WalkMailStoreContext
 	}
 	res := fileResult{path: path}
 	var findings []Finding
 	items := 0
-	werr := walk(path, func(item extract.MailItem) {
+	werr := walk(ctx, path, func(item extract.MailItem) {
 		items++
 		findings = append(findings, mailFindings(path, item, "", item.Text, opts)...)
 		for _, att := range item.Attachments {
+			if ctx.Err() != nil {
+				break
+			}
 			where := fmt.Sprintf("%s › %s › %s", path, item.Subject, att.Name)
-			text, status, err := extract.FromFile(att.Path)
+			text, status, err := extract.FromFileContext(ctx, att.Path)
 			switch {
 			case err != nil:
 				res.attErrors = append(res.attErrors, fmt.Sprintf("%s: %s", where, oneLine(err.Error())))
@@ -904,6 +907,9 @@ func scanMailStore(path string, opts Options) fileResult {
 			findings = append(findings, mailFindings(path, item, att.Name, text, opts)...)
 		}
 	})
+	if err := ctx.Err(); err != nil {
+		return fileResult{path: path, err: err}
+	}
 	// Nothing readable at all is an error; anything read is a scanned
 	// file, with the problem noted as a partial read.
 	if items == 0 && werr != nil {

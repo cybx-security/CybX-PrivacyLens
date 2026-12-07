@@ -264,3 +264,75 @@ func TestScanKeywords(t *testing.T) {
 		t.Errorf("unusable keyword should be refused, got %d", rr.Code)
 	}
 }
+
+// A page that reports closing gets the server stopped after closeGrace,
+// well before the full idle timeout; any later contact (a reload, another
+// tab) cancels that.
+func TestClosingShortensIdleExit(t *testing.T) {
+	saved := closeGrace
+	closeGrace = 20 * time.Millisecond
+	t.Cleanup(func() { closeGrace = saved })
+
+	s := &server{token: "secret", stop: make(chan struct{})}
+	h := s.auth(s.handleClosing)
+	req := httptest.NewRequest(http.MethodPost, "/api/closing", nil)
+	req.Header.Set("X-PL-Token", "secret")
+	rr := httptest.NewRecorder()
+	h(rr, req)
+	if rr.Code != http.StatusNoContent || !s.closing.Load() {
+		t.Fatalf("status = %d, closing = %v", rr.Code, s.closing.Load())
+	}
+	// A reload pings: the stop is called off.
+	ping := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
+	ping.Header.Set("X-PL-Token", "secret")
+	s.auth(s.handlePing)(httptest.NewRecorder(), ping)
+	if s.closing.Load() {
+		t.Fatal("a request after closing must cancel the pending stop")
+	}
+	h(httptest.NewRecorder(), req) // the last tab goes away for real
+
+	go s.watchIdle(time.Hour, 5*time.Millisecond)
+	select {
+	case <-s.stop:
+	case <-time.After(2 * time.Second):
+		t.Fatal("server did not stop after the last page closed")
+	}
+}
+
+func TestClosingNeedsPost(t *testing.T) {
+	s := &server{}
+	rr := httptest.NewRecorder()
+	s.handleClosing(rr, httptest.NewRequest(http.MethodGet, "/api/closing", nil))
+	if rr.Code != http.StatusMethodNotAllowed || s.closing.Load() {
+		t.Fatalf("GET: status = %d, closing = %v", rr.Code, s.closing.Load())
+	}
+}
+
+// A stopping server waits for a scan in flight to return (so its cleanup
+// runs), but not forever.
+func TestDrainScanWaitsForScan(t *testing.T) {
+	s := &server{}
+	closed := make(chan struct{})
+	close(closed)
+	s.mu.Lock() // a scan is running
+	released := make(chan struct{})
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		close(released)
+		s.mu.Unlock()
+	}()
+	s.drainScan(closed, 5*time.Second)
+	select {
+	case <-released:
+	default:
+		t.Fatal("drainScan returned while the scan was still running")
+	}
+
+	s.mu.Lock() // a scan that never stops
+	defer s.mu.Unlock()
+	start := time.Now()
+	s.drainScan(closed, 30*time.Millisecond)
+	if time.Since(start) > 2*time.Second {
+		t.Fatal("drainScan ignored its time limit")
+	}
+}

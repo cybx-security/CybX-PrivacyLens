@@ -199,18 +199,24 @@ func findExecUnder(dirs []string, exeName string) string {
 }
 
 // ocrImage runs tesseract on one image file.
-func ocrImage(path string) (string, error) {
-	ocrSem <- struct{}{}
-	defer func() { <-ocrSem }()
-	return runTesseract(path)
+func ocrImage(ctx context.Context, path string) (string, error) {
+	release, err := acquireSlot(ctx, ocrSem)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	return runTesseract(ctx, path)
 }
 
 // ocrPDF rasterizes an image-only PDF's pages and OCRs each, returning the
 // page texts joined with form feeds. The whole PDF holds one OCR slot so a
 // long document doesn't starve other files.
-func ocrPDF(path string) (string, error) {
-	ocrSem <- struct{}{}
-	defer func() { <-ocrSem }()
+func ocrPDF(parent context.Context, path string) (string, error) {
+	release, err := acquireSlot(parent, ocrSem)
+	if err != nil {
+		return "", err
+	}
+	defer release()
 
 	dir, err := os.MkdirTemp("", "privacylens-ocr-*")
 	if err != nil {
@@ -219,13 +225,17 @@ func ocrPDF(path string) (string, error) {
 	defer os.RemoveAll(dir)
 	prefix := filepath.Join(dir, "page")
 
-	ctx, cancel := context.WithTimeout(context.Background(), ocrRasterTimeout)
+	ctx, cancel := context.WithTimeout(parent, ocrRasterTimeout)
 	defer cancel()
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, pdftoppmBin(),
 		"-r", "200", "-gray", "-png", "-l", strconv.Itoa(ocrMaxPages), path, prefix)
 	cmd.Stderr = &stderr
+	cmd.WaitDelay = helperWaitDelay
 	if err := cmd.Run(); err != nil {
+		if err := parent.Err(); err != nil {
+			return "", err
+		}
 		if ctx.Err() != nil {
 			return "", fmt.Errorf("pdf rasterization timed out after %s", ocrRasterTimeout)
 		}
@@ -249,7 +259,7 @@ func ocrPDF(path string) (string, error) {
 	// page numbers.
 	var sb strings.Builder
 	for i, p := range pages {
-		text, err := runTesseract(p)
+		text, err := runTesseract(parent, p)
 		if err != nil {
 			return "", fmt.Errorf("page %d: %w", i+1, err)
 		}
@@ -275,14 +285,18 @@ func pageNum(p string) int {
 }
 
 // runTesseract OCRs one image to text via stdout. Callers hold ocrSem.
-func runTesseract(img string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), ocrPageTimeout)
+func runTesseract(parent context.Context, img string) (string, error) {
+	ctx, cancel := context.WithTimeout(parent, ocrPageTimeout)
 	defer cancel()
 	var out, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, tesseractBin(), img, "stdout")
 	cmd.Stdout = &out
 	cmd.Stderr = &stderr // tesseract logs page diagnostics here; keep off the console
+	cmd.WaitDelay = helperWaitDelay
 	if err := cmd.Run(); err != nil {
+		if err := parent.Err(); err != nil {
+			return "", err
+		}
 		if ctx.Err() != nil {
 			return "", fmt.Errorf("ocr timed out after %s", ocrPageTimeout)
 		}
